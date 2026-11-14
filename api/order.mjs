@@ -48,6 +48,7 @@ export const POST = route(async (request) => {
   if (!form.name || !PH_MOBILE.test(form.mobile)) throw new HttpError(400, 'Name and a valid PH mobile number are required.')
   if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) throw new HttpError(400, 'That email looks incomplete.')
   if (!form.fbName) throw new HttpError(400, 'Please enter your Facebook name.')
+  if (!form.tupperware) throw new HttpError(400, 'Orders now come in white tupperware only. Please tick the tupperware box.')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.eventDate) || !/^\d{2}:\d{2}$/.test(form.eventTime)) throw new HttpError(400, 'Pick a date and time.')
   if (form.eventTime < '08:00' || form.eventTime > '18:00') throw new HttpError(400, 'Pick a time between 8:00 AM and 6:00 PM.')
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) // Asia/Manila

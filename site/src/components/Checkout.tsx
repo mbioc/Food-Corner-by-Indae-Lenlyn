@@ -258,15 +258,22 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
                     <p className="text-sm text-ink-soft">The delivery fee ({feeLabel(zone.id, ZONES)}) is paid separately. Lenlyn confirms the exact amount with you.</p>
                   </>
                 )}
-                <label className="flex cursor-pointer items-start gap-3 rounded-[14px] bg-white p-4 ring-1 ring-inset ring-ink/10">
-                  <input type="checkbox" checked={form.tupperware} onChange={(e) => set('tupperware', e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--color-leaf)]" />
-                  <span>
-                    <span className="block font-semibold">Use white tupperware containers</span>
-                    <span className="block text-sm text-ink-soft">
-                      Aluminum trays are free. Tupperware adds <span className="num">₱{TUPPERWARE.fee}</span> for every {TUPPERWARE.per} dishes, paid separately. Lenlyn confirms the amount.
+                <div>
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-[14px] bg-white p-4 ring-inset ${errors.tupperware ? 'ring-2 ring-chili' : 'ring-1 ring-ink/10'}`}>
+                    <input id="co-tupperware" type="checkbox" checked={form.tupperware} onChange={(e) => set('tupperware', e.target.checked)} aria-invalid={!!errors.tupperware} aria-describedby={errors.tupperware ? 'co-tupperware-error' : undefined} className="mt-1 size-5 shrink-0 accent-[var(--color-leaf)]" />
+                    <span>
+                      <span className="block font-semibold">I agree to white tupperware containers (required)</span>
+                      <span className="block text-sm text-ink-soft">
+                        All orders now come in white tupperware: <span className="num">₱{TUPPERWARE.fee}</span> for every {TUPPERWARE.per} dishes, paid separately. Lenlyn confirms the amount.
+                      </span>
                     </span>
-                  </span>
-                </label>
+                  </label>
+                  {errors.tupperware && (
+                    <p id="co-tupperware-error" role="alert" className="mt-1.5 text-sm font-medium text-chili">
+                      {errors.tupperware}
+                    </p>
+                  )}
+                </div>
                 <Field label="Notes for Lenlyn" htmlFor="co-notes" optional>
                   <textarea id="co-notes" rows={2} className={`${inputClass()} h-auto py-3`} placeholder="Less spicy, extra sauce, gate code…" value={form.notes} onChange={(e) => set('notes', e.target.value)} />
                 </Field>
