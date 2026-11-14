@@ -1,4 +1,4 @@
-import { BUSINESS, PAYMENTS, PICKUP_ID, SETTINGS, TUPPERWARE, type Zone } from '../data/business'
+import { BUSINESS, PAYMENTS, PICKUP_ID, SETTINGS, type Zone } from '../data/business'
 import { feeLabel, peso, type Line, type ResolvedLine } from './order'
 
 export interface CheckoutForm {
@@ -64,7 +64,6 @@ export function validateStep(step: number, f: CheckoutForm, hasProof: boolean, p
     if (!f.zone) e.zone = 'Choose delivery or pick-up.'
     if (pickupOnly && f.zone && f.zone !== PICKUP_ID) e.zone = 'Your order has a pick-up-only package. Choose pick-up.'
     if (f.zone && f.zone !== PICKUP_ID && !f.address.trim()) e.address = 'We need the delivery address.'
-    if (!f.tupperware) e.tupperware = 'Please tick this box. Orders now come in white tupperware only.'
   }
   if (step === 2) {
     if (f.payPlan === 'down' && dp && canPayDown(subtotal, dp)) {
@@ -139,7 +138,6 @@ export function orderText(orderId: string, lines: ResolvedLine[], subtotal: numb
     out.push(`Address: ${f.address}`)
     if (f.landmark) out.push(`Landmark: ${f.landmark}`)
   }
-  if (f.tupperware) out.push(`Packaging: white tupperware containers (+₱${TUPPERWARE.fee} per ${TUPPERWARE.per} dishes, Lenlyn confirms the amount)`)
   if (f.notes) out.push(`Notes: ${f.notes}`)
   return out.join('\n')
 }

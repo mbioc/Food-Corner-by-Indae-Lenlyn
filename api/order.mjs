@@ -1,7 +1,7 @@
 // POST /api/order: a customer places an order from the website.
 // Prices are recomputed from the database, never trusted from the browser.
 
-import { choiceError, DOWNPAYMENT_MIN, PICKUP_ID, peso, resolveLine, zoneFeeLabel } from '../site/src/shared/pricing.js'
+import { choiceError, DOWNPAYMENT_MIN, packagingLine, PICKUP_ID, peso, resolveLine, zoneFeeLabel } from '../site/src/shared/pricing.js'
 import { esc, page, sendEmail } from '../server/email.mjs'
 import { loadMenu } from '../server/menu.mjs'
 import { db, HttpError, route, storage } from '../server/supabase.mjs'
@@ -48,7 +48,6 @@ export const POST = route(async (request) => {
   if (!form.name || !PH_MOBILE.test(form.mobile)) throw new HttpError(400, 'Name and a valid PH mobile number are required.')
   if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) throw new HttpError(400, 'That email looks incomplete.')
   if (!form.fbName) throw new HttpError(400, 'Please enter your Facebook name.')
-  if (!form.tupperware) throw new HttpError(400, 'Orders now come in white tupperware only. Please tick the tupperware box.')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.eventDate) || !/^\d{2}:\d{2}$/.test(form.eventTime)) throw new HttpError(400, 'Pick a date and time.')
   if (form.eventTime < '08:00' || form.eventTime > '18:00') throw new HttpError(400, 'Pick a time between 8:00 AM and 6:00 PM.')
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) // Asia/Manila
@@ -68,6 +67,9 @@ export const POST = route(async (request) => {
     if (!r) throw new HttpError(409, 'Something on your table is no longer available. Please review your order.')
     resolved.push(r)
   }
+  // Every website order comes in white tupperware, charged per 5 dishes.
+  const pack = packagingLine(resolved)
+  if (pack) resolved.push(pack)
   const subtotal = resolved.reduce((n, r) => n + r.total, 0)
   const PAY = { maribank: 'MariBank', pnb: 'PNB' }
   form.payChannel = PAY[form.payChannel] ?? form.payChannel
@@ -115,7 +117,6 @@ export const POST = route(async (request) => {
     ...(form.email ? [`Email: ${form.email}`] : []),
     ...(form.fbName ? [`Facebook: ${form.fbName}`] : []),
     ...(zone.id !== PICKUP_ID ? [`Address: ${form.address}`, ...(form.landmark ? [`Landmark: ${form.landmark}`] : [])] : []),
-    ...(form.tupperware ? ['Packaging: white tupperware containers (+₱150 per 5 dishes, Lenlyn confirms the amount)'] : []),
     ...(form.notes ? [`Notes: ${form.notes}`] : []),
   ].join('\n')
 
@@ -133,7 +134,7 @@ export const POST = route(async (request) => {
     zone_label: zone.label,
     address: form.address || null,
     landmark: form.landmark || null,
-    notes: [form.tupperware ? 'Wants white tupperware containers (+₱150 per 5 dishes).' : '', form.notes].filter(Boolean).join(' ') || null,
+    notes: form.notes || null,
     pay_channel: form.payChannel || null,
     reference: form.reference || null,
     items,

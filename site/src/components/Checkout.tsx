@@ -2,7 +2,8 @@ import { ArrowLeft, ArrowsOut, Check, CheckCircle, CopySimple, DownloadSimple, I
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { BUSINESS, ORDER_HOURS, PAYMENTS, PICKUP_ID, TUPPERWARE, type PayChannel } from '../data/business'
+import { BUSINESS, ORDER_HOURS, PAYMENTS, PICKUP_ID, type PayChannel } from '../data/business'
+import { PACKAGING } from '../shared/pricing.js'
 import { asset } from '../lib/asset'
 import { useMenu } from '../lib/menu'
 import {
@@ -61,6 +62,7 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
   const zone = ZONES.find((z) => z.id === form.zone)
   const pay = PAYMENTS.find((p) => p.id === form.payChannel)
   const due = amountDue(subtotal, form, dp)
+  const packFee = resolved.find((r) => r.line.kind === 'packaging')
 
   const close = () => {
     if (done) {
@@ -258,22 +260,14 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
                     <p className="text-sm text-ink-soft">The delivery fee ({feeLabel(zone.id, ZONES)}) is paid separately. Lenlyn confirms the exact amount with you.</p>
                   </>
                 )}
-                <div>
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-[14px] bg-white p-4 ring-inset ${errors.tupperware ? 'ring-2 ring-chili' : 'ring-1 ring-ink/10'}`}>
-                    <input id="co-tupperware" type="checkbox" checked={form.tupperware} onChange={(e) => set('tupperware', e.target.checked)} aria-invalid={!!errors.tupperware} aria-describedby={errors.tupperware ? 'co-tupperware-error' : undefined} className="mt-1 size-5 shrink-0 accent-[var(--color-leaf)]" />
-                    <span>
-                      <span className="block font-semibold">I agree to white tupperware containers (required)</span>
-                      <span className="block text-sm text-ink-soft">
-                        All orders now come in white tupperware: <span className="num">₱{TUPPERWARE.fee}</span> for every {TUPPERWARE.per} dishes, paid separately. Lenlyn confirms the amount.
-                      </span>
+                {packFee && (
+                  <p className="rounded-[14px] bg-white p-4 text-sm ring-1 ring-inset ring-ink/10">
+                    <span className="block font-semibold">
+                      White tupperware containers · <span className="num">{peso(packFee.total)}</span>
                     </span>
-                  </label>
-                  {errors.tupperware && (
-                    <p id="co-tupperware-error" role="alert" className="mt-1.5 text-sm font-medium text-chili">
-                      {errors.tupperware}
-                    </p>
-                  )}
-                </div>
+                    <span className="text-ink-soft">All orders come in white tupperware, {peso(PACKAGING.fee)} for every {PACKAGING.per} dishes. It's already in your total.</span>
+                  </p>
+                )}
                 <Field label="Notes for Lenlyn" htmlFor="co-notes" optional>
                   <textarea id="co-notes" rows={2} className={`${inputClass()} h-auto py-3`} placeholder="Less spicy, extra sauce, gate code…" value={form.notes} onChange={(e) => set('notes', e.target.value)} />
                 </Field>

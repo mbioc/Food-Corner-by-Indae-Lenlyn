@@ -8,7 +8,7 @@
  * @typedef {{ id: string, label: string, choose: number, options: Opt[] }} ChoiceGroup
  * @typedef {{ id: string, name: string, price: number, perUnit?: string, max?: number, img?: string, options?: string[] }} AddOn
  * @typedef {{ id: string, code: string, name: string, price: number, paxMin: number, paxMax: number, summary: string,
- *   fixed: { name: string, img: string }[], groups: ChoiceGroup[], freebies?: string[], pickupOnly?: boolean, addOns?: AddOn[] }} Package
+ *   fixed: { name: string, img: string }[], groups: ChoiceGroup[], freebies?: string[], pickupOnly?: boolean, addOns?: AddOn[], dishes?: number | null }} Package
  * @typedef {{ id: string, label: string, detail: string, feeMin: number, feeMax: number, quote?: boolean }} Zone
  * @typedef {{ trays: Tray[], lechon: LechonOption[], packages: Package[], zones: Zone[] }} Menu
  */
@@ -26,6 +26,32 @@ export const EXTRAS = [
 ]
 export const PICKUP_ID = 'pickup'
 
+// Every website order comes in white tupperware: ₱150 for every 5 dishes (1–5 dishes ₱150, 6–10 ₱300…).
+export const PACKAGING = { fee: 150, per: 5 }
+
+/** Dishes a package counts as for the tupperware fee: the owner's number, or its fixed dishes (not lechon) plus the picks. */
+export function packageDishes(p) {
+  if (p.dishes !== null && p.dishes !== undefined) return Number(p.dishes) || 0
+  return p.fixed.filter((f) => !/lechon/i.test(f.name)).length + p.groups.reduce((n, g) => n + (Number(g.choose) || 0), 0)
+}
+
+/** The tupperware line added to a website order, or null when nothing on it needs containers. */
+export function packagingLine(resolved) {
+  const dishes = resolved.reduce((n, r) => n + (r.dishes ?? 0), 0)
+  if (!dishes) return null
+  const fee = Math.ceil(dishes / PACKAGING.per) * PACKAGING.fee
+  return {
+    line: { kind: 'packaging', refId: 'tupperware', qty: 1, key: 'packaging' },
+    title: 'White tupperware containers',
+    detail: [`For ${dishes} ${dishes === 1 ? 'dish' : 'dishes'} (${peso(PACKAGING.fee)} per ${PACKAGING.per} dishes)`],
+    unitPrice: fee,
+    total: fee,
+    img: '',
+    pickupOnly: false,
+    dishes: 0,
+  }
+}
+
 /** The options from `options` that `value` (an array, or one string) picks, in menu order. */
 export function pickList(value, options) {
   const v = Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
@@ -41,7 +67,7 @@ export function resolveLine(line, menu) {
   if (line.kind === 'tray') {
     const t = menu.trays.find((x) => x.id === line.refId)
     if (!t) return null
-    return { line: { ...line, qty }, title: t.name, detail: ['Large tray', ...(t.note ? [t.note] : [])], unitPrice: t.price, total: t.price * qty, img: t.img, pickupOnly: false }
+    return { line: { ...line, qty }, title: t.name, detail: ['Large tray', ...(t.note ? [t.note] : [])], unitPrice: t.price, total: t.price * qty, img: t.img, pickupOnly: false, dishes: qty }
   }
   if (line.kind === 'extra') {
     const e = EXTRAS.find((x) => x.id === line.refId)
@@ -126,6 +152,7 @@ export function resolveLine(line, menu) {
       total: unitPrice * qty,
       img: p.fixed[0]?.img ?? p.groups[0]?.options[0]?.img ?? '',
       pickupOnly: !!p.pickupOnly,
+      dishes: packageDishes(p) * qty,
     }
   }
   return null

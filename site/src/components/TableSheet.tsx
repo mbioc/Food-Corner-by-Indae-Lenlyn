@@ -1,4 +1,4 @@
-import { Storefront, Trash } from '@phosphor-icons/react'
+import { Package, Storefront, Trash } from '@phosphor-icons/react'
 import { peso, useOrder } from '../lib/order'
 import { Sheet } from './Sheet'
 import { Button, Stepper } from './ui'
@@ -14,7 +14,7 @@ export function TableSheet({ open, onClose, onCheckout }: { open: boolean; onClo
       footer={
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-ink-soft">Food total · delivery fee added next</p>
+            <p className="text-sm text-ink-soft">Total with tupperware · delivery fee added next</p>
             <p className="num display text-2xl font-extrabold">{peso(subtotal)}</p>
           </div>
           <Button size="lg" onClick={onCheckout} disabled={count === 0} data-autofocus>
@@ -34,7 +34,7 @@ export function TableSheet({ open, onClose, onCheckout }: { open: boolean; onClo
       ) : (
         <>
           <div className="leaf mb-5 grid grid-cols-4 gap-2.5 rounded-[18px] p-3.5 sm:grid-cols-5" aria-hidden>
-            {resolved.flatMap((r) => Array.from({ length: Math.min(r.line.qty, 4) }, (_, i) => (
+            {resolved.filter((r) => r.img).flatMap((r) => Array.from({ length: Math.min(r.line.qty, 4) }, (_, i) => (
               <div key={`${r.line.key}-${i}`} className="foil aspect-[4/3]">
                 <img src={r.img} alt="" />
               </div>
@@ -49,9 +49,15 @@ export function TableSheet({ open, onClose, onCheckout }: { open: boolean; onClo
           <ul className="divide-y divide-ink/10">
             {resolved.map((r) => (
               <li key={r.line.key} className="flex gap-3 py-4">
-                <div className="foil size-16 shrink-0">
-                  <img src={r.img} alt="" />
-                </div>
+                {r.img ? (
+                  <div className="foil size-16 shrink-0">
+                    <img src={r.img} alt="" />
+                  </div>
+                ) : (
+                  <div className="grid size-16 shrink-0 place-items-center rounded-[14px] bg-white text-leaf ring-1 ring-inset ring-ink/10">
+                    <Package size={28} weight="duotone" />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <p className="font-semibold leading-snug">{r.title}</p>
@@ -64,12 +70,16 @@ export function TableSheet({ open, onClose, onCheckout }: { open: boolean; onClo
                       ))}
                     </ul>
                   )}
+                  {r.line.kind === 'packaging' ? (
+                    <p className="mt-1.5 text-sm font-semibold text-leaf">Required on every order</p>
+                  ) : (
                   <div className="mt-2.5 flex items-center justify-between">
                     <Stepper label={`quantity of ${r.title}`} value={r.line.qty} onChange={(n) => setQty(r.line.key, n)} />
                     <button type="button" onClick={() => remove(r.line.key)} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-sm font-medium text-chili transition-colors hover:bg-chili/10">
                       <Trash size={16} weight="bold" /> Remove
                     </button>
                   </div>
+                  )}
                 </div>
               </li>
             ))}

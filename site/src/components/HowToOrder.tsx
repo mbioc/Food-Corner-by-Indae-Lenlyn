@@ -81,7 +81,7 @@ export function HowToOrder() {
             <div>
               <h3 className="display text-2xl font-extrabold">Packaging</h3>
               <p className="mt-2 text-ink-soft">
-                Food comes in aluminum trays at no extra cost. They can't be stacked on a rider's motor because they bend. Prefer white tupperware containers? Add <span className="num font-semibold text-ink">₱{TUPPERWARE.fee}</span> for every {TUPPERWARE.per} dishes (not per piece).
+                All orders come in white tupperware containers: <span className="num font-semibold text-ink">₱{TUPPERWARE.fee}</span> for every {TUPPERWARE.per} dishes (not per piece). It's added to your total at checkout.
               </p>
             </div>
 

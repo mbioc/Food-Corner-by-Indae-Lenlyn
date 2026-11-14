@@ -5,6 +5,7 @@ import { Button, Field, inputClass } from '../components/ui'
 import { TRAY_CATEGORIES } from '../data/menu'
 import { compressImage } from '../lib/checkout'
 import { imgUrl } from '../lib/menu'
+import { packageDishes } from '../shared/pricing.js'
 import { useAdmin } from './data'
 import { peso } from './meta'
 import { supabase } from './sb'
@@ -303,6 +304,9 @@ function Packages() {
             </div>
             <Field label="Short description" htmlFor="p-sum">
               <input id="p-sum" className={inputClass()} value={draft.summary} onChange={(e) => set({ summary: e.target.value })} />
+            </Field>
+            <Field label="Dishes for the tupperware fee" htmlFor="p-dishes" optional hint={`₱150 for every 5 dishes. Leave empty to count it: ${packageDishes({ fixed: draft.fixed ?? [], groups: draft.groups ?? [] })} dishes (the lechon isn't counted).`}>
+              <input id="p-dishes" type="number" min={0} className={`num ${inputClass()}`} value={draft.dishes ?? ''} onChange={(e) => set({ dishes: e.target.value === '' ? null : Number(e.target.value) })} />
             </Field>
             <label className="flex items-center gap-3 font-semibold">
               <Toggle checked={draft.pickup_only} label="Pick-up only" onChange={(v) => set({ pickup_only: v })} /> Pick-up only (no delivery)

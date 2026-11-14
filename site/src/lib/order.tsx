@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { Zone } from '../data/business'
-import { resolveLine as sharedResolve, zoneFeeLabel } from '../shared/pricing.js'
+import { packagingLine, resolveLine as sharedResolve, zoneFeeLabel } from '../shared/pricing.js'
 import { usePricingMenu } from './menu'
 
 /* ---------- Line items ---------- */
@@ -9,6 +9,7 @@ export type Line =
   | { key: string; kind: 'tray'; refId: string; qty: number }
   | { key: string; kind: 'lechon'; refId: string; qty: number }
   | { key: string; kind: 'extra'; refId: string; qty: number; option?: string; picks?: string[] }
+  | { key: string; kind: 'packaging'; refId: string; qty: number } // added automatically, never stored
   | { key: string; kind: 'belly'; refId: string; qty: number }
   | { key: string; kind: 'inyuha'; refId: string; qty: number }
   | {
@@ -32,6 +33,7 @@ export interface ResolvedLine {
   total: number
   img: string
   pickupOnly: boolean
+  dishes?: number // counted for the tupperware fee
 }
 
 type PricingMenu = ReturnType<typeof usePricingMenu>
@@ -122,11 +124,14 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   }, [lines])
 
   const value = useMemo<OrderCtx>(() => {
-    const resolved = lines.map((l) => resolveLine(l, menu)).filter((r): r is ResolvedLine => r !== null)
+    const food = lines.map((l) => resolveLine(l, menu)).filter((r): r is ResolvedLine => r !== null)
+    // White tupperware is required, so its fee rides along as the last line of the table.
+    const pack = packagingLine(food) as ResolvedLine | null
+    const resolved = pack ? [...food, pack] : food
     return {
       lines,
       resolved,
-      count: resolved.reduce((n, r) => n + r.line.qty, 0),
+      count: food.reduce((n, r) => n + r.line.qty, 0),
       subtotal: resolved.reduce((n, r) => n + r.total, 0),
       hasPickupOnly: resolved.some((r) => r.pickupOnly),
       add: (line, from) => {
