@@ -141,6 +141,7 @@ const FIVE_OF_EIGHT = [
 export const PACKAGES: Package[] = [
   {
     id: 'three-bilao',
+    dishes: 0, // no tupperware fee (owner's rule)
     code: 'BLO-3',
     name: '3 Bilao, large',
     price: 1400,
@@ -155,6 +156,7 @@ export const PACKAGES: Package[] = [
   },
   {
     id: 'bilao-belly',
+    dishes: 0, // no tupperware fee (owner's rule)
     code: 'BLO-LB',
     name: '3 Bilao with Lechon Belly',
     price: 2900,
@@ -172,6 +174,7 @@ export const PACKAGES: Package[] = [
   },
   {
     id: 'medium-ten',
+    dishes: 0, // no tupperware fee (owner's rule)
     code: 'MED-10',
     name: 'Medium Tray, 10 dishes',
     price: 3500,

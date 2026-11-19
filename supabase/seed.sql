@@ -43,3 +43,6 @@ insert into public.zones (id,label,detail,fee_min,fee_max,quote,sort) values ('d
 insert into public.zones (id,label,detail,fee_min,fee_max,quote,sort) values ('baybay','Baybay City','Tabgas to Baybay',700,700,false,4) on conflict (id) do nothing;
 insert into public.zones (id,label,detail,fee_min,fee_max,quote,sort) values ('ormoc','Ormoc City (city proper)','Motor ₱270 · Tricycle ₱500 · Car ₱600, depending on how much food',270,600,false,5) on conflict (id) do nothing;
 insert into public.zones (id,label,detail,fee_min,fee_max,quote,sort) values ('other','Other area','Lenlyn will quote the delivery fee',0,0,true,6) on conflict (id) do nothing;
+
+-- Packages that don't get the white tupperware fee (needs migration 008).
+update public.packages set dishes = 0 where id in ('three-bilao','bilao-belly','medium-ten');
