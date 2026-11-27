@@ -115,7 +115,16 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
     }
     setProofBusy(true)
     try {
-      setProof(await compressImage(file))
+      const img = await compressImage(file)
+      if (img.blank) {
+        setProof(null)
+        setErrors((x) => ({
+          ...x,
+          proof: 'This screenshot came out black or blank. Some bank apps block screenshots: take a photo of the receipt with another phone, or save the receipt from your bank app, then upload it.',
+        }))
+        return
+      }
+      setProof(img)
       setProofLater(false)
       setErrors((x) => ({ ...x, proof: undefined }))
     } catch {
@@ -383,6 +392,32 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
                 <Field label="Reference number" htmlFor="co-reference" optional>
                   <input id="co-reference" className={`num ${inputClass()}`} value={form.reference} onChange={(e) => set('reference', e.target.value)} />
                 </Field>
+                <div className={`rounded-[16px] bg-chili/8 p-4 ring-inset ${errors.agree ? 'ring-2 ring-chili' : 'ring-1 ring-chili/25'}`}>
+                  <p className="flex items-center gap-2 font-bold text-chili">
+                    <WarningCircle size={20} weight="fill" className="shrink-0" /> Before you send
+                  </p>
+                  <p className="mt-2 text-sm font-semibold">Dili namo ma-confirm ang inyong order kung:</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+                    <li>itom, blurred o putol ang screenshot sa bayad,</li>
+                    <li>lahi ang petsa sa screenshot sa adlaw nga nag-order mo, o</li>
+                    <li>dili mo ma-contact sa inyong number o Facebook.</li>
+                  </ul>
+                  <p className="mt-3 text-sm font-semibold">We will not confirm your order if:</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
+                    <li>the payment screenshot is black, blurry or cut off,</li>
+                    <li>the date on the screenshot isn't today, the day you order, or</li>
+                    <li>we can't reach you on your mobile number or Facebook.</li>
+                  </ul>
+                  <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-[12px] bg-white p-3 ring-1 ring-inset ring-ink/10">
+                    <input id="co-agree" type="checkbox" checked={form.agree} onChange={(e) => set('agree', e.target.checked)} aria-invalid={!!errors.agree} className="mt-0.5 size-5 shrink-0 accent-[var(--color-leaf)]" />
+                    <span className="text-sm font-semibold">I understand. My screenshot is clear and dated today, and my number and Facebook name are correct.</span>
+                  </label>
+                  {errors.agree && (
+                    <p role="alert" className="mt-1.5 text-sm font-medium text-chili">
+                      {errors.agree}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </motion.div>

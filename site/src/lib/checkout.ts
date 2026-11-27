@@ -19,6 +19,7 @@ export interface CheckoutForm {
   payPlan: 'full' | 'down'
   downAmount: string // pesos the customer chooses to pay now when payPlan is 'down'
   reference: string
+  agree: boolean // read the reminder about clear screenshots and reachable contact details
 }
 
 export const EMPTY_FORM: CheckoutForm = {
@@ -39,6 +40,7 @@ export const EMPTY_FORM: CheckoutForm = {
   payPlan: 'full',
   downAmount: '',
   reference: '',
+  agree: false,
 }
 
 export const OCCASIONS = ['Birthday', 'Fiesta', 'Baptism', 'Wedding', 'Reunion', 'Company event', 'Family salu-salo', 'Other']
@@ -73,6 +75,7 @@ export function validateStep(step: number, f: CheckoutForm, hasProof: boolean, p
     }
     if (!f.payChannel) e.payChannel = 'Choose where you sent the payment.'
     if (!hasProof) e.proof = 'Upload the screenshot of your payment.'
+    if (!f.agree) e.agree = 'Please tick the box to show you read this.'
   }
   return e
 }
@@ -182,8 +185,29 @@ const readDataUrl = (file: File) =>
     r.readAsDataURL(file)
   })
 
+/**
+ * True when the picture is all one flat colour, like the black screenshot a bank app makes when it blocks screenshots.
+ * Samples a grid of pixels; a real receipt always has text that differs from the background.
+ */
+function isBlank(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  try {
+    const { data } = ctx.getImageData(0, 0, w, h)
+    let min = 255
+    let max = 0
+    const step = Math.max(1, Math.floor((w * h) / 4000))
+    for (let i = 0; i < w * h; i += step) {
+      const lum = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]
+      if (lum < min) min = lum
+      if (lum > max) max = lum
+    }
+    return max - min < 24
+  } catch {
+    return false
+  }
+}
+
 /** Downscale the payment screenshot so it fits in an email and uploads fast on mobile data. */
-export async function compressImage(file: File, maxSide = 1400, quality = 0.8): Promise<{ dataUrl: string; name: string }> {
+export async function compressImage(file: File, maxSide = 1400, quality = 0.8): Promise<{ dataUrl: string; name: string; blank?: boolean }> {
   try {
     const img = await decodeImage(file)
     try {
@@ -191,10 +215,14 @@ export async function compressImage(file: File, maxSide = 1400, quality = 0.8): 
       const canvas = document.createElement('canvas')
       canvas.width = Math.max(1, Math.round(img.w * scale))
       canvas.height = Math.max(1, Math.round(img.h * scale))
-      canvas.getContext('2d')!.drawImage(img.src, 0, 0, canvas.width, canvas.height)
+      const ctx = canvas.getContext('2d')!
+      // JPG has no transparency: paint white first so a transparent PNG doesn't turn black.
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img.src, 0, 0, canvas.width, canvas.height)
       const dataUrl = canvas.toDataURL('image/jpeg', quality)
       if (!dataUrl.startsWith('data:image/jpeg')) throw new Error('canvas export failed')
-      return { dataUrl, name: file.name.replace(/\.[^.]+$/, '') + '.jpg' }
+      return { dataUrl, name: file.name.replace(/\.[^.]+$/, '') + '.jpg', blank: isBlank(ctx, canvas.width, canvas.height) }
     } finally {
       img.done()
     }
