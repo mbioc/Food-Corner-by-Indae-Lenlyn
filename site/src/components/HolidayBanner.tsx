@@ -10,7 +10,7 @@ export function HolidayBanner() {
   if (!holiday.enabled || !upcoming.length) return null
   const label = upcoming.map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })).join(' & ')
   return (
-    <a href={asset('/christmas')} className="pasko block text-center text-sm font-semibold">
+    <a href={asset('/holiday-season')} className="pasko block text-center text-sm font-semibold">
       <span className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2.5">
         <span aria-hidden>🎄</span>
         <span>

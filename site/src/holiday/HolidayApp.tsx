@@ -1,5 +1,5 @@
 import { ArrowLeft, CalendarCheck, Check, Gift, MessengerLogo, Plus, Wallet } from '@phosphor-icons/react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChatFirst } from '../components/ChatFirst'
 import { Checkout } from '../components/Checkout'
 import { PackageBuilder } from '../components/PackageBuilder'
@@ -14,6 +14,7 @@ import { OrderProvider, peso, useOrder } from '../lib/order'
 import { holidayDownMin, slotsNeeded } from '../shared/holiday.js'
 import { EXTRAS } from '../shared/pricing.js'
 import { dayInfo, useHoliday, type HolidayData } from './data'
+import { Bauble, ChristmasSky, Garland, Parol, SnowyVillage } from './Decor'
 
 /** Christmas Eve and New Year's Eve ordering. Its table is kept apart from the regular menu's. */
 export default function HolidayApp() {
@@ -23,18 +24,6 @@ export default function HolidayApp() {
         <HolidayPage />
       </OrderProvider>
     </MenuProvider>
-  )
-}
-
-/** The Filipino parol (Christmas star lantern), drawn in the brand gold. */
-function Parol({ className = '', size = 64 }: { className?: string; size?: number }) {
-  return (
-    <svg viewBox="0 0 100 130" width={size} height={size * 1.3} className={className} aria-hidden>
-      <polygon points="50,4 61,36 95,37 68,57 78,90 50,71 22,90 32,57 5,37 39,36" fill="#fae02c" stroke="#e9c80f" strokeWidth="2" />
-      <polygon points="50,24 56,40 73,41 59,51 64,68 50,58 36,68 41,51 27,41 44,40" fill="#c8321f" opacity=".85" />
-      <circle cx="50" cy="48" r="6" fill="#fbfcc6" />
-      <path d="M40 88 C38 104 34 114 30 126 M50 76 C50 96 50 110 50 128 M60 88 C62 104 66 114 70 126" stroke="#fae02c" strokeWidth="3" fill="none" strokeLinecap="round" />
-    </svg>
   )
 }
 
@@ -108,16 +97,45 @@ function HolidayPage() {
   return (
     <Shell>
       {/* Hero */}
-      <section className="relative mx-auto max-w-6xl px-4 pb-6 pt-8 md:px-8 md:pt-12">
-        <Parol className="absolute right-4 top-2 hidden drop-shadow-[0_6px_20px_rgba(250,224,44,.35)] sm:block md:right-10" size={84} />
-        <p className="font-semibold uppercase tracking-[0.18em] text-sun">Maligayang Pasko · Limited slots</p>
-        <h1 className="display mt-3 max-w-3xl text-[2.6rem] font-extrabold leading-[1.02] text-white md:text-6xl">
-          {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg text-white/85">Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche. Slots are limited, so book early.</p>
+      <section className="relative mx-auto grid max-w-6xl gap-8 px-4 pb-8 pt-6 md:grid-cols-[1.25fr_1fr] md:items-center md:px-8 md:pt-10">
+        <div>
+          <p className="pasko-script text-3xl text-sun drop-shadow-[0_2px_12px_rgba(250,224,44,.35)] md:text-4xl">Maligayang Pasko!</p>
+          <h1 className="display mt-2 text-[2.5rem] font-extrabold leading-[1.02] text-white md:text-6xl">
+            {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
+          </h1>
+          <p className="mt-4 max-w-xl text-lg text-white/85">Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche. Slots are limited, so book early.</p>
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-chili px-4 py-1.5 text-sm font-bold text-white shadow-[0_8px_24px_-10px_rgba(200,50,31,.9)]">
+            <Gift size={16} weight="fill" /> Limited slots for Dec 24 and Dec 31
+          </p>
+        </div>
 
-        <div className="mt-7 grid gap-3 sm:grid-cols-2 md:max-w-2xl" role="radiogroup" aria-label="Holiday date">
-          {dates.map((d) => {
+        {/* Holiday scene: a swinging parol over a gift-wrapped lechon photo */}
+        <div className="relative mx-auto hidden h-[340px] w-full max-w-[380px] md:block" aria-hidden>
+          <div className="absolute left-1/2 top-0 -translate-x-1/2">
+            <div className="pasko-glow absolute left-1/2 top-12 size-40 -translate-x-1/2 rounded-full bg-sun/30 blur-2xl" />
+            <div className="pasko-swing relative" style={{ animationDuration: '4.5s' }}>
+              <Parol size={104} />
+            </div>
+          </div>
+          <div className="pasko-float absolute bottom-0 left-6 w-[78%] overflow-hidden rounded-[22px] bg-ground p-2 shadow-[0_24px_50px_-20px_rgba(0,0,0,.7)] ring-4 ring-sun/40" style={{ animationDuration: '7s' }}>
+            <img src={asset('/img/holiday/xmas-lechon.webp')} alt="" className="aspect-[16/10] w-full rounded-[16px] object-cover" />
+            <span className="absolute inset-y-0 left-1/2 w-4 -translate-x-1/2 bg-chili/90" />
+            <span className="absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 bg-chili/90" />
+            <span className="absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[8px] bg-chili ring-4 ring-chili/40" />
+          </div>
+          <div className="pasko-swing absolute right-2 top-24" style={{ animationDuration: '3.6s' }}>
+            <Bauble size={34} color="#c8321f" />
+          </div>
+          <div className="pasko-swing absolute left-0 top-36" style={{ animationDuration: '4.2s', animationDelay: '-1s' }}>
+            <Bauble size={26} color="#1f7535" />
+          </div>
+          <div className="pasko-swing absolute right-10 top-4" style={{ animationDuration: '5s', animationDelay: '-2s' }}>
+            <Bauble size={22} color="#fae02c" />
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 md:col-span-2 md:max-w-2xl" role="radiogroup" aria-label="Holiday date">
+          {dates.map((d, k) => {
             const on = d === date
             const di = dayInfo(d)
             return (
@@ -127,8 +145,11 @@ function HolidayPage() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => setPicked(d)}
-                className={`cursor-pointer rounded-[20px] p-4 text-left transition-colors ${on ? 'bg-sun text-ink shadow-[0_12px_30px_-12px_rgba(250,224,44,.6)]' : 'bg-white/10 text-white ring-1 ring-inset ring-white/20 hover:bg-white/16'}`}
+                className={`relative cursor-pointer overflow-hidden rounded-[22px] p-4 pl-16 text-left transition-[background-color,transform,box-shadow] duration-200 active:scale-[0.98] ${on ? 'bg-sun text-ink shadow-[0_14px_34px_-12px_rgba(250,224,44,.7)]' : 'bg-white/10 text-white ring-1 ring-inset ring-white/20 hover:bg-white/16'}`}
               >
+                <span className="absolute left-4 top-3">
+                  <Bauble size={30} color={k % 2 ? '#1f7535' : '#c8321f'} />
+                </span>
                 <span className="flex items-center justify-between gap-3">
                   <span className="display text-2xl font-extrabold">{di.short}</span>
                   {on && <Check size={20} weight="bold" />}
@@ -145,7 +166,8 @@ function HolidayPage() {
 
       {/* Rules */}
       <section className="mx-auto max-w-6xl px-4 md:px-8" aria-label="Holiday order rules">
-        <ul className="grid gap-3 rounded-[22px] bg-tag p-4 text-ink sm:grid-cols-3 md:p-5">
+        <ul className="relative grid gap-3 overflow-hidden rounded-[22px] bg-tag p-4 pt-6 text-ink shadow-[0_20px_40px_-26px_rgba(0,0,0,.6)] sm:grid-cols-3 md:p-5 md:pt-7">
+          <li aria-hidden className="absolute inset-x-0 top-0 h-2.5 bg-[repeating-linear-gradient(-45deg,#c8321f_0_12px,#fbfcc6_12px_24px)]" />
           <li className="flex gap-3">
             <Wallet size={26} weight="duotone" className="shrink-0 text-chili" />
             <span className="text-sm">
@@ -177,10 +199,13 @@ function HolidayPage() {
       </section>
 
       {/* Menu */}
-      <section className="mx-auto max-w-6xl px-4 pb-32 pt-10 md:px-8" aria-labelledby="xmas-menu-h">
-        <h2 id="xmas-menu-h" className="display text-3xl font-extrabold text-white md:text-4xl">
-          {info.long} menu <span className="text-sun">· {info.short}</span>
-        </h2>
+      <section className="mx-auto max-w-6xl px-4 pb-10 pt-12 md:px-8" aria-labelledby="xmas-menu-h">
+        <div className="flex items-end gap-3">
+          <Bauble size={30} color="#c8321f" className="pasko-swing shrink-0" />
+          <h2 id="xmas-menu-h" className="display text-3xl font-extrabold text-white md:text-4xl">
+            {info.long} menu <span className="text-sun">· {info.short}</span>
+          </h2>
+        </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {CARDS.map((c) => {
             const pool = poolFor(c.pool)
@@ -201,14 +226,21 @@ function HolidayPage() {
             )
           })}
         </div>
-        <p className="mt-8 text-sm text-white/70">
-          Want something from the regular menu on another day?{' '}
-          <a href={asset('/')} className="font-semibold text-sun underline">
-            See the full menu
-          </a>
-          .
-        </p>
       </section>
+
+      <footer className="relative mt-6">
+        <div className="mx-auto max-w-6xl px-4 pb-4 text-center md:px-8">
+          <p className="pasko-script text-2xl text-sun md:text-3xl">Maligayang Pasko ug Malipayong Bag-ong Tuig!</p>
+          <p className="mt-2 text-sm text-white/75">
+            From Lenlyn and the Food Corner kitchen in Tabgas, Albuera. Want something from the regular menu on another day?{' '}
+            <a href={asset('/')} className="font-semibold text-sun underline">
+              See the full menu
+            </a>
+          </p>
+        </div>
+        <SnowyVillage />
+        <div className="h-28 bg-[#e4edd2]" />
+      </footer>
 
       <TableBar onOpen={() => setTableOpen(true)} />
       <TableSheet
@@ -275,7 +307,7 @@ function HolidayCard({
   }
 
   return (
-    <article className={`flex flex-col overflow-hidden rounded-[24px] bg-ground text-ink shadow-[0_20px_40px_-24px_rgba(0,0,0,.55)] ${full && !inCart ? 'opacity-70' : ''}`}>
+    <article className={`group relative flex flex-col overflow-hidden rounded-[24px] bg-ground text-ink shadow-[0_24px_48px_-26px_rgba(0,0,0,.7)] ring-2 ring-sun/25 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-24px_rgba(250,224,44,.35)] ${full && !inCart ? 'opacity-70' : ''}`}>
       <div ref={imgRef} className="relative aspect-[16/10] overflow-hidden">
         {card.packageId === 'xmas-promo' && pkg ? (
           // The promo is five dishes: show them together.
@@ -285,15 +317,20 @@ function HolidayCard({
             ))}
           </div>
         ) : (
-          <img src={asset(card.img)} alt="" className="size-full object-cover" loading="lazy" />
+          <img src={asset(card.img)} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" />
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-chili px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Holiday</span>
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-chili px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-md">
+          <Gift size={13} weight="fill" /> Holiday
+        </span>
+        <span className="absolute -right-1 -top-1 drop-shadow-md" aria-hidden>
+          <Bow />
+        </span>
         {full && !inCart && <span className="absolute inset-0 grid place-items-center bg-ink/55 font-display text-2xl font-extrabold text-white">Fully booked</span>}
       </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="display text-xl font-extrabold leading-tight">{card.title}</h3>
-          <p className="num display shrink-0 text-2xl font-extrabold text-chili">{peso(price)}</p>
+          <p className="num display shrink-0 rounded-[10px] bg-chili px-2.5 py-1 text-xl font-extrabold text-white shadow-[0_6px_16px_-8px_rgba(200,50,31,.9)]">{peso(price)}</p>
         </div>
         <p className="mt-1.5 text-sm text-ink-soft">{card.blurb}</p>
         {card.shared && <p className="mt-1 text-xs font-semibold text-ink-soft">{card.shared}</p>}
@@ -346,9 +383,39 @@ function HolidayCard({
   )
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+/** A ribbon bow for the card corners. */
+function Bow() {
   return (
-    <div className="pasko min-h-dvh">
+    <svg viewBox="0 0 64 48" width={56} height={42}>
+      <path d="M32 22 C18 2 2 6 6 18 C9 28 24 26 32 22 Z" fill="#c8321f" />
+      <path d="M32 22 C46 2 62 6 58 18 C55 28 40 26 32 22 Z" fill="#c8321f" />
+      <path d="M30 24 L20 46 L27 42 L30 47 L33 26 Z M34 24 L44 46 L37 42 L34 47 L31 26 Z" fill="#a52816" />
+      <circle cx="32" cy="22" r="6" fill="#e0412b" />
+      <path d="M10 15 C14 10 22 11 28 19" stroke="#ff8a75" strokeWidth="2" fill="none" opacity=".6" />
+    </svg>
+  )
+}
+
+/** Loads the script font only on this page, so the regular site doesn't pay for it. */
+function useScriptFont() {
+  useEffect(() => {
+    if (document.getElementById('pasko-font')) return
+    const l = document.createElement('link')
+    l.id = 'pasko-font'
+    l.rel = 'stylesheet'
+    l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&display=swap'
+    document.head.appendChild(l)
+  }, [])
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  useScriptFont()
+  useEffect(() => {
+    document.title = 'Christmas & New Year orders · Food Corner'
+  }, [])
+  return (
+    <div className="pasko relative min-h-dvh overflow-x-clip">
+      <ChristmasSky />
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b2e18]/85 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-3 px-4 md:px-8">
           <a href={asset('/')} className="flex min-w-0 items-center gap-2.5" aria-label="Food Corner, back to the full menu">
@@ -368,7 +435,8 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      {children}
+      <Garland className="relative z-20 -mt-1" />
+      <div className="relative">{children}</div>
     </div>
   )
 }
@@ -377,7 +445,9 @@ function Closed({ text }: { text: string }) {
   return (
     <Shell>
       <section className="mx-auto grid max-w-xl place-items-center px-4 py-24 text-center">
-        <Parol size={72} />
+        <div className="pasko-swing">
+          <Parol size={72} />
+        </div>
         <p className="display mt-6 text-2xl font-extrabold text-white">{text}</p>
         <a href={asset('/')} className="mt-6 inline-flex h-12 items-center rounded-[14px] bg-sun px-5 font-semibold text-ink">
           See the full menu

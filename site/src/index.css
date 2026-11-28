@@ -161,3 +161,79 @@ a {
   background-size: 100% 100%, 100% 100%, 140px 140px, 190px 190px, 230px 230px;
   color: #f4f8e4;
 }
+
+/* Holiday animations: every loop runs on transform/opacity only. */
+.pasko-fall {
+  animation: pasko-fall linear infinite;
+  will-change: transform;
+}
+.pasko-sway {
+  animation: pasko-sway ease-in-out infinite alternate;
+}
+.pasko-star {
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fffbe0 0 30%, rgb(250 224 44 / 0.5) 45%, transparent 70%);
+  animation: pasko-twinkle ease-in-out infinite;
+}
+.pasko-swing {
+  transform-origin: 50% 0;
+  animation: pasko-swing ease-in-out infinite alternate;
+  animation-duration: 4s;
+}
+.pasko-bulb {
+  animation: pasko-bulb 1.4s ease-in-out infinite;
+}
+.pasko-glow {
+  animation: pasko-glow 3s ease-in-out infinite;
+}
+.pasko-float {
+  animation: pasko-float 6s ease-in-out infinite;
+}
+.pasko-script {
+  font-family: 'Pacifico', 'Bricolage Grotesque', cursive;
+  font-weight: 400;
+}
+@keyframes pasko-fall {
+  from { transform: translate3d(0, -12vh, 0); }
+  to { transform: translate3d(0, 112vh, 0); }
+}
+@keyframes pasko-sway {
+  from { transform: translateX(-16px) rotate(-25deg); }
+  to { transform: translateX(16px) rotate(25deg); }
+}
+@keyframes pasko-twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+@keyframes pasko-swing {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+@keyframes pasko-bulb {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@keyframes pasko-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes pasko-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Without motion the snow would pile up in one row at the top, so hide it. */
+  .pasko-fall {
+    display: none;
+  }
+  .pasko-anim *,
+  .pasko-fall,
+  .pasko-sway,
+  .pasko-star,
+  .pasko-swing,
+  .pasko-bulb,
+  .pasko-glow,
+  .pasko-float {
+    animation: none !important;
+  }
+}

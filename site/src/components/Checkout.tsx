@@ -223,7 +223,7 @@ export function Checkout({ open, onClose, holiday }: { open: boolean; onClose: (
                     <Field label="Date needed" htmlFor="co-eventDate" error={errors.eventDate}>
                       <DateField id="co-eventDate" min={todayISO()} value={form.eventDate} invalid={!!errors.eventDate} onChange={(v) => set('eventDate', v)} />
                       {holidayDay && (
-                        <a href={asset('/christmas')} className="mt-1.5 block text-sm font-semibold text-leaf underline">
+                        <a href={asset('/holiday-season')} className="mt-1.5 block text-sm font-semibold text-leaf underline">
                           Open the Christmas & New Year menu
                         </a>
                       )}

@@ -101,7 +101,7 @@ export function Holiday() {
     <Page
       title="Holiday orders"
       actions={
-        <a href={asset('/christmas')} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-white px-3 text-sm font-semibold text-leaf ring-1 ring-inset ring-ink/12">
+        <a href={asset('/holiday-season')} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-white px-3 text-sm font-semibold text-leaf ring-1 ring-inset ring-ink/12">
           Open the Christmas page <ArrowSquareOut size={16} weight="bold" />
         </a>
       }

@@ -9,7 +9,7 @@ const AdminApp = lazy(() => import('./admin/AdminApp.tsx'))
 const HolidayApp = lazy(() => import('./holiday/HolidayApp.tsx'))
 const path = window.location.pathname.replace(import.meta.env.BASE_URL, '/')
 const isAdmin = path.startsWith('/admin')
-const isHoliday = /^\/(christmas|pasko)\/?$/i.test(path)
+const isHoliday = /^\/(holiday-season|christmas|pasko)\/?$/i.test(path)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
