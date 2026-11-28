@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarCheck, Check, Gift, MessengerLogo, Plus, Wallet } from '@phosphor-icons/react'
+import { ArrowDown, ArrowLeft, CalendarCheck, Check, Gift, MessengerLogo, Plus, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChatFirst } from '../components/ChatFirst'
 import { Checkout } from '../components/Checkout'
@@ -134,7 +134,11 @@ function HolidayPage() {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 md:col-span-2 md:max-w-2xl" role="radiogroup" aria-label="Holiday date">
+        <div className="md:col-span-2 md:max-w-2xl">
+        <StepTitle n={1} id="xmas-step1" title="Pick your holiday" bisaya="Pilia kung Pasko o Bag-ong Tuig">
+          Tap Christmas Eve or New Year's Eve. The menu and the slots below change to match the day you pick.
+        </StepTitle>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="xmas-step1">
           {dates.map((d, k) => {
             const on = d === date
             const di = dayInfo(d)
@@ -161,6 +165,10 @@ function HolidayPage() {
               </button>
             )
           })}
+        </div>
+        <a href="#xmas-menu-h" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-sun underline">
+          See the {info.short} menu <ArrowDown size={14} weight="bold" />
+        </a>
         </div>
       </section>
 
@@ -200,9 +208,12 @@ function HolidayPage() {
 
       {/* Menu */}
       <section className="mx-auto max-w-6xl px-4 pb-10 pt-12 md:px-8" aria-labelledby="xmas-menu-h">
-        <div className="flex items-end gap-3">
+        <StepTitle n={2} title="Choose your food" bisaya="Pili sa inyong pagkaon">
+          Add what you want to your table, then tap <b className="text-white">Order na</b> at the bottom to check out.
+        </StepTitle>
+        <div className="mt-5 flex items-end gap-3">
           <Bauble size={30} color="#c8321f" className="pasko-swing shrink-0" />
-          <h2 id="xmas-menu-h" className="display text-3xl font-extrabold text-white md:text-4xl">
+          <h2 id="xmas-menu-h" className="display scroll-mt-24 text-3xl font-extrabold text-white md:text-4xl">
             {info.long} menu <span className="text-sun">· {info.short}</span>
           </h2>
         </div>
@@ -380,6 +391,22 @@ function HolidayCard({
         </div>
       </div>
     </article>
+  )
+}
+
+/** A numbered step with its Bisaya line, guiding customers down the page. */
+function StepTitle({ n, id, title, bisaya, children }: { n: number; id?: string; title: string; bisaya: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <span className="num display grid size-10 shrink-0 place-items-center rounded-full bg-chili text-lg font-extrabold text-white ring-4 ring-chili/25">{n}</span>
+      <div>
+        <p id={id} className="display text-xl font-extrabold text-white md:text-2xl">
+          Step {n}: {title}
+        </p>
+        <p className="text-sm font-semibold text-sun">{bisaya}</p>
+        <p className="mt-1 text-sm text-white/80">{children}</p>
+      </div>
+    </div>
   )
 }
 
