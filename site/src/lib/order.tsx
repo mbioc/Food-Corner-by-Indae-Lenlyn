@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { Zone } from '../data/business'
 import { packagingLine, resolveLine as sharedResolve, zoneFeeLabel } from '../shared/pricing.js'
+import { asset } from './asset'
 import { usePricingMenu } from './menu'
 
 /* ---------- Line items ---------- */
@@ -129,6 +130,8 @@ export function OrderProvider({ children, storageKey = STORAGE_KEY }: { children
     const food = lines.map((l) => resolveLine(l, menu)).filter((r): r is ResolvedLine => r !== null)
     // White tupperware is required, so its fee rides along as the last line of the table.
     const pack = packagingLine(food) as ResolvedLine | null
+    // Lenlyn's own white tupperware, from her packaging notice.
+    if (pack) pack.img = asset('/img/dish/white-tupperware.webp')
     const resolved = pack ? [...food, pack] : food
     return {
       lines,
