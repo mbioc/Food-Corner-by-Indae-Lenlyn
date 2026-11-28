@@ -67,7 +67,7 @@ function SlotMeter({ left, slots, inCart }: { left: number; slots: number; inCar
 }
 
 function HolidayPage() {
-  const { data, error } = useHoliday()
+  const { data, error, reload } = useHoliday()
   const menu = useMenu()
   const { lines, add } = useOrder()
   const dates = useMemo(() => [...new Set((data?.pools ?? []).map((p) => p.event_date))].filter((d) => d >= todayISO()), [data])
@@ -284,7 +284,11 @@ function HolidayPage() {
       <PackageBuilder pkg={building} onClose={() => setBuilding(null)} />
       <Checkout
         open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
+        onClose={() => {
+          setCheckoutOpen(false)
+          reload()
+        }}
+        onPlaced={reload}
         holiday={{ date, label: info.long, downMin: holidayDownMin(lines, data.items, data.settings), canDown, payBy }}
       />
     </Shell>

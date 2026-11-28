@@ -47,7 +47,8 @@ export interface HolidayCheckout {
   payBy: string // "Dec 20"
 }
 
-export function Checkout({ open, onClose, holiday }: { open: boolean; onClose: () => void; holiday?: HolidayCheckout }) {
+/** `onPlaced` runs after the server saves the order (the holiday page refreshes its slots). */
+export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; onClose: () => void; holiday?: HolidayCheckout; onPlaced?: () => void }) {
   const { lines, resolved, subtotal, hasPickupOnly, clear } = useOrder()
   const menu = useMenu()
   const { blocked } = menu
@@ -121,6 +122,7 @@ export function Checkout({ open, onClose, holiday }: { open: boolean; onClose: (
     }
     const id = res.orderId ?? orderId
     setDone({ orderId: id, text: orderText(id, resolved, subtotal, form, ZONES, dp, balanceDue), emailed: res.saved, error: res.error })
+    if (res.saved) onPlaced?.()
     clear()
     // The payment step is scrolled down; bring the order number back into view.
     bodyRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 })
