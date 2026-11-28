@@ -99,7 +99,9 @@ function HolidayPage() {
       {/* Hero */}
       <section className="relative mx-auto grid max-w-6xl gap-8 px-4 pb-8 pt-6 md:grid-cols-[1.25fr_1fr] md:items-center md:px-8 md:pt-10">
         <div>
-          <p className="pasko-script text-3xl text-sun drop-shadow-[0_2px_12px_rgba(250,224,44,.35)] md:text-4xl">Maligayang Pasko!</p>
+          <p className="pasko-script text-[1.6rem] leading-snug text-sun drop-shadow-[0_2px_12px_rgba(250,224,44,.35)] md:text-[2.1rem]">
+            <span className="whitespace-nowrap">Maayong Pasko ug</span> <span className="whitespace-nowrap">Malipayong Bag-ong Tuig</span>
+          </p>
           <h1 className="display mt-2 text-[2.5rem] font-extrabold leading-[1.02] text-white md:text-6xl">
             {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
           </h1>
@@ -241,7 +243,9 @@ function HolidayPage() {
 
       <footer className="relative mt-6">
         <div className="mx-auto max-w-6xl px-4 pb-4 text-center md:px-8">
-          <p className="pasko-script text-2xl text-sun md:text-3xl">Maligayang Pasko ug Malipayong Bag-ong Tuig!</p>
+          <p className="pasko-script text-2xl text-sun md:text-3xl">
+            <span className="whitespace-nowrap">Maayong Pasko ug</span> <span className="whitespace-nowrap">Malipayong Bag-ong Tuig</span>
+          </p>
           <p className="mt-2 text-sm text-white/75">
             From Lenlyn and the Food Corner kitchen in Tabgas, Albuera. Want something from the regular menu on another day?{' '}
             <a href={asset('/')} className="font-semibold text-sun underline">
