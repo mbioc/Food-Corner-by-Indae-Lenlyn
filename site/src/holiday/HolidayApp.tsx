@@ -40,7 +40,7 @@ interface Card {
 const CARDS: Card[] = [
   { pool: 'promo', kind: 'package', packageId: 'xmas-promo', title: 'Christmas Promo Menu', blurb: '3 kg lechon belly, Pork Menudo, Pork Humba, Spicy Chicken Buffalo and 30 pcs Pork Lumpia. White tupperware is only ₱100 more.', img: '/img/hero/lechon-belly.webp' },
   { pool: 'belly', kind: 'belly', title: 'Lechon Belly', blurb: 'Crispy skin, juicy inside. Pick the size.', img: '/img/hero/lechon-belly.webp' },
-  { pool: 'lechon', kind: 'package', packageId: 'xmas-lechon', title: 'Christmas Eve Lechon Package', blurb: 'Whole lechon with Pork Ribs Caldereta, Pork Humba, Lumpia (100 pcs), Fried Chicken and Bam-i.', img: '/img/holiday/xmas-lechon.webp', shared: 'Shares its slots with Whole Lechon' },
+  { pool: 'lechon', kind: 'package', packageId: 'xmas-lechon', title: 'Christmas Eve Lechon Package', blurb: 'Whole lechon with Pork Ribs Caldereta, Pork Humba, Lumpia (100 pcs), Fried Chicken and Bam-i. White tupperware is only ₱100 more.', img: '/img/holiday/xmas-lechon.webp', shared: 'Shares its slots with Whole Lechon' },
   { pool: 'lechon', kind: 'whole', title: 'Whole Lechon', blurb: 'Priced by live weight. No paluto sa laman-loob for holiday orders.', img: '/img/hero/lechon-spit.webp', shared: 'Shares its slots with the Lechon Package' },
   { pool: 'belly-bilao', kind: 'package', packageId: 'bilao-belly', title: '3 Bilao with Lechon Belly', blurb: 'Spaghetti or Bam-i, Fried Chicken or Buffalo, Lumpia, plus 3 kg belly. Good for 17.', img: '/img/hero/bilao-spaghetti.webp' },
   { pool: 'bilao', kind: 'package', packageId: 'three-bilao', title: '3 Bilao, large', blurb: 'Spaghetti or Bam-i, Fried Chicken or Buffalo, and 50 pcs Lumpia. Good for 15 to 17.', img: '/img/hero/bilao-lumpia.webp' },

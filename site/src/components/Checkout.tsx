@@ -64,7 +64,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   const holidayDay = !holiday && menu.holiday.enabled && menu.holiday.dates.includes(form.eventDate)
   // The holiday page orders for one fixed date.
   useEffect(() => {
-    if (holiday && open) setForm((f) => (f.eventDate === holiday.date && f.zone === PICKUP_ID ? f : { ...f, eventDate: holiday.date, zone: PICKUP_ID }))
+    if (holiday && open) setForm((f) => (f.eventDate === holiday.date && f.zone === PICKUP_ID && !f.eventTime && !f.occasion ? f : { ...f, eventDate: holiday.date, zone: PICKUP_ID, eventTime: '', occasion: '' }))
   }, [holiday, open])
   const [proof, setProof] = useState<{ dataUrl: string; name: string } | null>(null)
   const [proofBusy, setProofBusy] = useState(false)
@@ -98,6 +98,8 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   const next = () => {
     const e = validateStep(step, form, !!proof || proofLater, hasPickupOnly, holiday ? [] : blocked, subtotal, dp)
     if (step === 1 && holidayDay) e.eventDate = 'This date only takes Christmas menu orders.'
+    // Holiday orders don't ask for a time: Lenlyn confirms the pick-up time.
+    if (holiday) delete e.eventTime
     setErrors(e)
     if (Object.keys(e).length) {
       const first = Object.keys(e)[0]
@@ -217,11 +219,12 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
               <div className="grid gap-5">
                 <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
                   {holiday ? (
-                    <div>
-                      <p className="mb-2 text-sm font-semibold">Date needed</p>
+                    <div className="sm:col-span-2">
+                      <p className="mb-2 text-sm font-semibold">Pick-up date</p>
                       <p className="num flex h-12 items-center rounded-[14px] bg-chili/10 px-4 font-semibold text-chili">
                         {formatDate(holiday.date)} · {holiday.label}
                       </p>
+                      <p className="mt-1.5 text-sm text-ink-soft">Lenlyn will message you to confirm your pick-up time.</p>
                     </div>
                   ) : (
                     <Field label="Date needed" htmlFor="co-eventDate" error={errors.eventDate}>
@@ -233,9 +236,11 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                       )}
                     </Field>
                   )}
-                  <Field label="Time" htmlFor="co-eventTime" error={errors.eventTime} hint="Between 8:00 AM and 6:00 PM.">
-                    <TimeField id="co-eventTime" value={form.eventTime} invalid={!!errors.eventTime} onChange={(v) => set('eventTime', v)} fromHour={ORDER_HOURS.from} toHour={ORDER_HOURS.to} />
-                  </Field>
+                  {!holiday && (
+                    <Field label="Time" htmlFor="co-eventTime" error={errors.eventTime} hint="Between 8:00 AM and 6:00 PM.">
+                      <TimeField id="co-eventTime" value={form.eventTime} invalid={!!errors.eventTime} onChange={(v) => set('eventTime', v)} fromHour={ORDER_HOURS.from} toHour={ORDER_HOURS.to} />
+                    </Field>
+                  )}
                 </div>
                 {form.eventDate === todayISO() && (
                   <p className="flex gap-2 rounded-[12px] bg-sun/40 p-3 text-sm">
@@ -245,15 +250,17 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                     </span>
                   </p>
                 )}
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Occasion" htmlFor="co-occasion" optional>
-                    <select id="co-occasion" className={inputClass()} value={form.occasion} onChange={(e) => set('occasion', e.target.value)}>
-                      <option value="">Choose…</option>
-                      {OCCASIONS.map((o) => (
-                        <option key={o}>{o}</option>
-                      ))}
-                    </select>
-                  </Field>
+                <div className={`grid gap-3 ${holiday ? '' : 'grid-cols-2'}`}>
+                  {!holiday && (
+                    <Field label="Occasion" htmlFor="co-occasion" optional>
+                      <select id="co-occasion" className={inputClass()} value={form.occasion} onChange={(e) => set('occasion', e.target.value)}>
+                        <option value="">Choose…</option>
+                        {OCCASIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </Field>
+                  )}
                   <Field label="Number of guests" htmlFor="co-pax" optional>
                     <input id="co-pax" type="number" inputMode="numeric" min={1} className={`num ${inputClass()}`} value={form.pax} onChange={(e) => set('pax', e.target.value)} />
                   </Field>
@@ -319,7 +326,11 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                     <span className="block font-semibold">
                       White tupperware containers · <span className="num">{peso(packFee.total)}</span>
                     </span>
-                    <span className="text-ink-soft">All orders come in white tupperware, {peso(PACKAGING.fee)} for every {PACKAGING.per} dishes. It's already in your total.</span>
+                    <span className="text-ink-soft">
+                      {holiday
+                        ? `Holiday promo: only ${peso(100)} per package. It's already in your total.`
+                        : `All orders come in white tupperware, ${peso(PACKAGING.fee)} for every ${PACKAGING.per} dishes. It's already in your total.`}
+                    </span>
                   </p>
                 )}
                 <Field label="Notes for Lenlyn" htmlFor="co-notes" optional>
@@ -621,7 +632,7 @@ function OrderRecap({ form, zones }: { form: CheckoutForm; zones: Zone[] }) {
           </p>
         )}
         <p className="mt-1 text-ink-soft">
-          {formatDate(form.eventDate)} · {formatTime(form.eventTime)}
+          {formatDate(form.eventDate)} · {formatTime(form.eventTime) || 'Pick-up time to confirm'}
         </p>
       </div>
     </div>

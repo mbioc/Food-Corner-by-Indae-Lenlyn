@@ -29,7 +29,7 @@ export function CalendarView() {
   const byDay = useMemo(() => {
     const m: Record<string, typeof orders> = {}
     for (const o of orders) if (o.status !== 'cancelled') (m[o.event_date] ??= []).push(o)
-    for (const k in m) m[k].sort((a, b) => a.event_time.localeCompare(b.event_time))
+    for (const k in m) m[k].sort((a, b) => (a.event_time ?? '99').localeCompare(b.event_time ?? '99'))
     return m
   }, [orders])
 

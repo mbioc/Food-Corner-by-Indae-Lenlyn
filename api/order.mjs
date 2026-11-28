@@ -15,6 +15,7 @@ function fmtDate(iso) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 }
 function fmtTime(t) {
+  if (!t) return 'pick-up time to confirm'
   const [h, m] = t.split(':').map(Number)
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
@@ -49,8 +50,7 @@ export const POST = route(async (request) => {
   if (!form.name || !PH_MOBILE.test(form.mobile)) throw new HttpError(400, 'Name and a valid PH mobile number are required.')
   if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) throw new HttpError(400, 'That email looks incomplete.')
   if (!form.fbName) throw new HttpError(400, 'Please enter your Facebook name.')
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.eventDate) || !/^\d{2}:\d{2}$/.test(form.eventTime)) throw new HttpError(400, 'Pick a date and time.')
-  if (form.eventTime < '08:00' || form.eventTime > '18:00') throw new HttpError(400, 'Pick a time between 8:00 AM and 6:00 PM.')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.eventDate)) throw new HttpError(400, 'Pick a date.')
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) // Asia/Manila
   if (form.eventDate < today) throw new HttpError(400, 'That date has passed.')
 
@@ -58,6 +58,12 @@ export const POST = route(async (request) => {
   const [hs] = await db.select('holiday_settings', 'id=eq.1&select=*').catch(() => [])
   const hSlots = hs?.enabled ? await db.rpc('holiday_slots').catch(() => []) : []
   const holiday = hSlots.some((p) => p.event_date === form.eventDate)
+  // Holiday orders don't ask for a time: Lenlyn confirms the pick-up time.
+  if (holiday) form.eventTime = null
+  else {
+    if (!/^\d{2}:\d{2}$/.test(form.eventTime)) throw new HttpError(400, 'Pick a date and time.')
+    if (form.eventTime < '08:00' || form.eventTime > '18:00') throw new HttpError(400, 'Pick a time between 8:00 AM and 6:00 PM.')
+  }
   const hItems = holiday ? await db.select('holiday_items', 'select=*') : []
 
   if (!holiday) {

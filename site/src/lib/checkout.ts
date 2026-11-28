@@ -132,7 +132,7 @@ export function orderText(orderId: string, lines: ResolvedLine[], subtotal: numb
   if (pay) out.push(`Paid ${peso(paid)}${paid < subtotal ? ' (down payment)' : ''} via ${pay.bank}${f.reference ? ` · Ref ${f.reference}` : ''}`)
   if (paid < subtotal) out.push(`Balance: ${peso(subtotal - paid)}, ${balanceDue}`)
   out.push('')
-  out.push(`When: ${formatDate(f.eventDate)}, ${formatTime(f.eventTime)}${f.occasion ? ` · ${f.occasion}` : ''}${f.pax ? ` · ${f.pax} pax` : ''}`)
+  out.push(`When: ${formatDate(f.eventDate)}, ${formatTime(f.eventTime) || 'pick-up time to confirm'}${f.occasion ? ` · ${f.occasion}` : ''}${f.pax ? ` · ${f.pax} pax` : ''}`)
   out.push(`Name: ${f.name}`)
   out.push(`Mobile: ${f.mobile}`)
   if (f.email) out.push(`Email: ${f.email}`)

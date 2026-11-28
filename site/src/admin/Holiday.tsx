@@ -71,7 +71,7 @@ export function Holiday() {
     return u
   }, [orders, items, dates])
 
-  const dayOrders = useMemo(() => orders.filter((o) => o.event_date === current).sort((a, b) => a.event_time.localeCompare(b.event_time)), [orders, current])
+  const dayOrders = useMemo(() => orders.filter((o) => o.event_date === current).sort((a, b) => (a.event_time ?? '99').localeCompare(b.event_time ?? '99') || a.created_at.localeCompare(b.created_at)), [orders, current])
   const open = orders.find((o) => o.id === openId) ?? null
 
   const saveSettings = async (patch: Partial<Settings>, done: string) => {

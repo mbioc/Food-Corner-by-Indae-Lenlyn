@@ -35,7 +35,7 @@ export function Orders() {
     const rows = orders.filter(t.match).filter((o) => !needle || `${o.id} ${o.customer_name} ${o.mobile} ${o.zone_label ?? ''}`.toLowerCase().includes(needle))
     // Upcoming work sorts by the event date; history sorts newest first.
     return tab === 'active' || ACTIVE.includes(tab as OrderStatus)
-      ? rows.sort((a, b) => `${a.event_date}${a.event_time}`.localeCompare(`${b.event_date}${b.event_time}`))
+      ? rows.sort((a, b) => `${a.event_date}${a.event_time ?? '99'}`.localeCompare(`${b.event_date}${b.event_time ?? '99'}`))
       : rows
   }, [orders, tab, q])
 

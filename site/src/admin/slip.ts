@@ -16,7 +16,8 @@ function detailHtml(d: string) {
 function longDate(iso: string) {
   return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })
 }
-function time12(t: string) {
+function time12(t: string | null) {
+  if (!t) return 'Time to confirm' // holiday orders don't ask for a time
   const [h, m] = t.split(':').map(Number)
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }

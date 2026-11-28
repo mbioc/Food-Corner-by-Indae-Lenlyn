@@ -49,7 +49,7 @@ export interface Order {
   email: string | null
   fb_name: string | null
   event_date: string
-  event_time: string
+  event_time: string | null // null: holiday order, time to confirm
   occasion: string | null
   pax: number | null
   zone_id: string | null
