@@ -12,11 +12,13 @@ export interface Menu {
   zones: Zone[]
   blocked: string[] // YYYY-MM-DD days Lenlyn is fully booked
   downpayment: { enabled: boolean; min: number }
+  holidayPackages: Package[] // Christmas / New Year only
+  holiday: { enabled: boolean; dates: string[] } // dates that take holiday orders only
   live: boolean // true once loaded from the database
 }
 
 /** The menu that shipped with the site: shown instantly, and used if the database can't be reached. */
-const STATIC_MENU: Menu = { trays: TRAYS, packages: PACKAGES, whole: WHOLE_LECHON, belly: LECHON_BELLY, inyuha: LECHON_INYUHA, zones: ZONES, blocked: [], downpayment: { enabled: SETTINGS.allowDownpayment, min: SETTINGS.downpaymentMin }, live: false }
+const STATIC_MENU: Menu = { trays: TRAYS, packages: PACKAGES, whole: WHOLE_LECHON, belly: LECHON_BELLY, inyuha: LECHON_INYUHA, zones: ZONES, blocked: [], downpayment: { enabled: SETTINGS.allowDownpayment, min: SETTINGS.downpaymentMin }, holidayPackages: [], holiday: { enabled: false, dates: [] }, live: false }
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const SB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -33,21 +35,18 @@ async function rest<T>(path: string): Promise<T> {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function fetchMenu(): Promise<Menu> {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)
-  const [trays, lechon, packages, zones, blocked, settings] = await Promise.all([
+  const [trays, lechon, packages, zones, blocked, settings, holidaySettings, holidayPools] = await Promise.all([
     rest<any[]>('trays?select=*&available=eq.true&order=sort'),
     rest<any[]>('lechon_options?select=*&available=eq.true&order=sort'),
     rest<any[]>('packages?select=*&available=eq.true&order=sort'),
     rest<any[]>('zones?select=*&active=eq.true&order=sort'),
     rest<any[]>(`blocked_dates?select=day&day=gte.${today}`),
     rest<any[]>('settings?select=*&id=eq.1').catch(() => []),
+    rest<any[]>('holiday_settings?select=enabled').catch(() => []),
+    rest<any[]>('holiday_pools?select=event_date').catch(() => []),
   ])
   const opt = (o: any) => ({ ...o, img: imgUrl(o.img) })
-  return {
-    trays: trays.map((t) => ({ id: t.id, name: t.name, price: t.price, img: imgUrl(t.img), category: t.category as TrayCategory, note: t.note ?? undefined })),
-    whole: lechon.filter((o) => o.kind === 'whole').map((o) => ({ id: o.id, label: o.label, kilos: Number(o.kilos), price: o.price })),
-    belly: lechon.filter((o) => o.kind === 'belly').map((o) => ({ id: o.id, label: o.label, kilos: Number(o.kilos), price: o.price })),
-    inyuha: lechon.filter((o) => o.kind === 'inyuha').map((o) => ({ id: o.id, label: o.label, kilos: Number(o.kilos), price: o.price })),
-    packages: packages.map((p) => ({
+  const mapPackage = (p: any): Package => ({
       id: p.id,
       code: p.code,
       name: p.name,
@@ -60,8 +59,17 @@ export async function fetchMenu(): Promise<Menu> {
       freebies: p.freebies?.length ? p.freebies : undefined,
       pickupOnly: p.pickup_only,
       dishes: p.dishes ?? undefined,
+      holiday: !!p.holiday,
       addOns: p.add_ons?.length ? p.add_ons.map((a: any) => (a.img ? { ...a, img: imgUrl(a.img) } : a)) : undefined,
-    })),
+    })
+  return {
+    trays: trays.map((t) => ({ id: t.id, name: t.name, price: t.price, img: imgUrl(t.img), category: t.category as TrayCategory, note: t.note ?? undefined })),
+    whole: lechon.filter((o) => o.kind === 'whole').map((o) => ({ id: o.id, label: o.label, kilos: Number(o.kilos), price: o.price })),
+    belly: lechon.filter((o) => o.kind === 'belly').map((o) => ({ id: o.id, label: o.label, kilos: Number(o.kilos), price: o.price })),
+    inyuha: lechon.filter((o) => o.kind === 'inyuha').map((o) => ({ id: o.id, label: o.label, kilos: Number(o.kilos), price: o.price })),
+    packages: packages.filter((p) => !p.holiday).map(mapPackage),
+    holidayPackages: packages.filter((p) => p.holiday).map(mapPackage),
+    holiday: { enabled: !!holidaySettings[0]?.enabled, dates: [...new Set(holidayPools.map((p) => p.event_date as string))] },
     zones: zones.map((z) => ({ id: z.id, label: z.label, detail: z.detail, feeMin: z.fee_min, feeMax: z.fee_max, quote: z.quote })),
     blocked: blocked.map((b) => b.day),
     downpayment: settings[0] ? { enabled: settings[0].allow_downpayment, min: Number(settings[0].downpayment_min) || SETTINGS.downpaymentMin } : { enabled: SETTINGS.allowDownpayment, min: SETTINGS.downpaymentMin },
@@ -97,7 +105,7 @@ export function usePricingMenu() {
   return useMemo(
     () => ({
       trays: m.trays,
-      packages: m.packages,
+      packages: [...m.packages, ...m.holidayPackages],
       zones: m.zones,
       lechon: [...m.whole.map((o) => ({ ...o, kind: 'whole' as const })), ...m.belly.map((o) => ({ ...o, kind: 'belly' as const })), ...m.inyuha.map((o) => ({ ...o, kind: 'inyuha' as const }))],
       lechonImg: { whole: asset('/img/hero/lechon-whole.webp'), belly: asset('/img/hero/lechon-belly.webp'), inyuha: asset('/img/hero/lechon-spit.webp') },

@@ -148,3 +148,16 @@ a {
     transition-duration: 1ms !important;
   }
 }
+
+/* Holiday page: a pine-green night with warm gold and parol-red glows and a light dusting of snow. */
+.pasko {
+  background-color: #0b2e18;
+  background-image:
+    radial-gradient(60% 40% at 88% 0%, rgb(250 224 44 / 0.16), transparent 60%),
+    radial-gradient(50% 35% at 0% 18%, rgb(200 50 31 / 0.24), transparent 65%),
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.5) 0 1.2px, transparent 1.7px),
+    radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.35) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 40% 80%, rgb(255 255 255 / 0.4) 0 1.4px, transparent 1.9px);
+  background-size: 100% 100%, 100% 100%, 140px 140px, 190px 190px, 230px 230px;
+  color: #f4f8e4;
+}

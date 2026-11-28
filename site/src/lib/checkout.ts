@@ -115,7 +115,7 @@ export function formatTime(t: string) {
 }
 
 /** Plain-text order used for Messenger, email and the owner's records. */
-export function orderText(orderId: string, lines: ResolvedLine[], subtotal: number, f: CheckoutForm, zones: Zone[], dp: Downpayment) {
+export function orderText(orderId: string, lines: ResolvedLine[], subtotal: number, f: CheckoutForm, zones: Zone[], dp: Downpayment, balanceDue = 'due on pick-up or delivery') {
   const zone = zones.find((z) => z.id === f.zone)
   const pay = PAYMENTS.find((p) => p.id === f.payChannel)
   const out: string[] = []
@@ -130,7 +130,7 @@ export function orderText(orderId: string, lines: ResolvedLine[], subtotal: numb
   if (zone) out.push(`${zone.id === PICKUP_ID ? 'Pick-up' : `Delivery (${zone.label})`}: ${feeLabel(zone.id, zones)}${zone.id !== PICKUP_ID ? ' (to be confirmed)' : ''}`)
   const paid = amountDue(subtotal, f, dp)
   if (pay) out.push(`Paid ${peso(paid)}${paid < subtotal ? ' (down payment)' : ''} via ${pay.bank}${f.reference ? ` · Ref ${f.reference}` : ''}`)
-  if (paid < subtotal) out.push(`Balance: ${peso(subtotal - paid)}, due on pick-up or delivery`)
+  if (paid < subtotal) out.push(`Balance: ${peso(subtotal - paid)}, ${balanceDue}`)
   out.push('')
   out.push(`When: ${formatDate(f.eventDate)}, ${formatTime(f.eventTime)}${f.occasion ? ` · ${f.occasion}` : ''}${f.pax ? ` · ${f.pax} pax` : ''}`)
   out.push(`Name: ${f.name}`)

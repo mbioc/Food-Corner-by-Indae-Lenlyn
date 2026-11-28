@@ -4,5 +4,9 @@
   "installCommand": "cd site && npm ci",
   "buildCommand": "cd site && npm run build",
   "outputDirectory": "site/dist",
-  "rewrites": [{ "source": "/admin/:path*", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/admin/:path*", "destination": "/index.html" },
+    { "source": "/christmas", "destination": "/index.html" },
+    { "source": "/pasko", "destination": "/index.html" }
+  ]
 }

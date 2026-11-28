@@ -38,13 +38,31 @@ interface Done {
   error?: string
 }
 
-export function Checkout({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Holiday mode: the date is fixed, and the down payment and balance follow the holiday rules. */
+export interface HolidayCheckout {
+  date: string // YYYY-MM-DD
+  label: string // "Christmas Eve"
+  downMin: number
+  canDown: boolean // false after the pay-by day
+  payBy: string // "Dec 20"
+}
+
+export function Checkout({ open, onClose, holiday }: { open: boolean; onClose: () => void; holiday?: HolidayCheckout }) {
   const { lines, resolved, subtotal, hasPickupOnly, clear } = useOrder()
-  const { zones: ZONES, blocked, downpayment: dp } = useMenu()
+  const menu = useMenu()
+  const { zones: ZONES, blocked } = menu
+  const dp = holiday ? { enabled: holiday.canDown, min: holiday.downMin } : menu.downpayment
+  const balanceDue = holiday ? `pay on or before ${holiday.payBy}` : 'due on pick-up or delivery'
   const reduce = useReducedMotion()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState<CheckoutForm>(EMPTY_FORM)
   const [errors, setErrors] = useState<Errors>({})
+  // Dec 24 / Dec 31 only take holiday-menu orders, which go through the Christmas page.
+  const holidayDay = !holiday && menu.holiday.enabled && menu.holiday.dates.includes(form.eventDate)
+  // The holiday page orders for one fixed date.
+  useEffect(() => {
+    if (holiday && open) setForm((f) => (f.eventDate === holiday.date ? f : { ...f, eventDate: holiday.date }))
+  }, [holiday, open])
   const [proof, setProof] = useState<{ dataUrl: string; name: string } | null>(null)
   const [proofBusy, setProofBusy] = useState(false)
   // The customer couldn't upload and will send the screenshot on Messenger instead.
@@ -75,7 +93,8 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
   }
 
   const next = () => {
-    const e = validateStep(step, form, !!proof || proofLater, hasPickupOnly, blocked, subtotal, dp)
+    const e = validateStep(step, form, !!proof || proofLater, hasPickupOnly, holiday ? [] : blocked, subtotal, dp)
+    if (step === 1 && holidayDay) e.eventDate = 'This date only takes Christmas menu orders.'
     setErrors(e)
     if (Object.keys(e).length) {
       const first = Object.keys(e)[0]
@@ -99,7 +118,7 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
       return
     }
     const id = res.orderId ?? orderId
-    setDone({ orderId: id, text: orderText(id, resolved, subtotal, form, ZONES, dp), emailed: res.saved, error: res.error })
+    setDone({ orderId: id, text: orderText(id, resolved, subtotal, form, ZONES, dp, balanceDue), emailed: res.saved, error: res.error })
     clear()
     // The payment step is scrolled down; bring the order number back into view.
     bodyRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 })
@@ -193,9 +212,23 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
             ) : step === 1 ? (
               <div className="grid gap-5">
                 <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
-                  <Field label="Date needed" htmlFor="co-eventDate" error={errors.eventDate}>
-                    <DateField id="co-eventDate" min={todayISO()} value={form.eventDate} invalid={!!errors.eventDate} onChange={(v) => set('eventDate', v)} />
-                  </Field>
+                  {holiday ? (
+                    <div>
+                      <p className="mb-2 text-sm font-semibold">Date needed</p>
+                      <p className="num flex h-12 items-center rounded-[14px] bg-chili/10 px-4 font-semibold text-chili">
+                        {formatDate(holiday.date)} · {holiday.label}
+                      </p>
+                    </div>
+                  ) : (
+                    <Field label="Date needed" htmlFor="co-eventDate" error={errors.eventDate}>
+                      <DateField id="co-eventDate" min={todayISO()} value={form.eventDate} invalid={!!errors.eventDate} onChange={(v) => set('eventDate', v)} />
+                      {holidayDay && (
+                        <a href={asset('/christmas')} className="mt-1.5 block text-sm font-semibold text-leaf underline">
+                          Open the Christmas & New Year menu
+                        </a>
+                      )}
+                    </Field>
+                  )}
                   <Field label="Time" htmlFor="co-eventTime" error={errors.eventTime} hint="Between 8:00 AM and 6:00 PM.">
                     <TimeField id="co-eventTime" value={form.eventTime} invalid={!!errors.eventTime} onChange={(v) => set('eventTime', v)} fromHour={ORDER_HOURS.from} toHour={ORDER_HOURS.to} />
                   </Field>
@@ -310,7 +343,7 @@ export function Checkout({ open, onClose }: { open: boolean; onClose: () => void
                     </div>
                     {form.payPlan === 'down' && (
                       <div className="mt-3">
-                        <Field label="Down payment amount (₱)" htmlFor="co-downAmount" error={errors.downAmount} hint={`Any amount from ${peso(dp.min)}. The balance of ${peso(subtotal - due)} is paid on pick-up or delivery.`}>
+                        <Field label="Down payment amount (₱)" htmlFor="co-downAmount" error={errors.downAmount} hint={`Any amount from ${peso(dp.min)}. The balance of ${peso(subtotal - due)} is ${holiday ? `paid on or before ${holiday.payBy}` : 'paid on pick-up or delivery'}.`}>
                           <input id="co-downAmount" type="number" inputMode="numeric" min={dp.min} max={subtotal - 1} step={1} className={`num ${inputClass(!!errors.downAmount)}`} value={form.downAmount} onChange={(e) => set('downAmount', e.target.value)} aria-invalid={!!errors.downAmount} />
                         </Field>
                       </div>

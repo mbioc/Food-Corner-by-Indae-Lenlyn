@@ -120,6 +120,7 @@ export interface Package {
   pickupOnly?: boolean
   addOns?: { id: string; name: string; price: number; perUnit?: string; max?: number; img?: string; options?: string[] }[]
   dishes?: number | null // dishes for the tupperware fee; empty = counted from the package
+  holiday?: boolean // only on the Christmas / New Year page
 }
 
 const opt = (id: string, name: string, img?: string) => ({ id, name, img: img ?? trayById(id)?.img ?? PACKAGE_ONLY_IMG[id] })

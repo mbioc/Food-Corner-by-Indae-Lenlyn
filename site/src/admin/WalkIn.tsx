@@ -74,7 +74,7 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
     () =>
       menu && {
         trays: menu.trays,
-        packages: menu.packages,
+        packages: [...menu.packages, ...menu.holidayPackages],
         zones: menu.zones,
         lechon: [...menu.whole.map((o) => ({ ...o, kind: 'whole' })), ...menu.belly.map((o) => ({ ...o, kind: 'belly' })), ...menu.inyuha.map((o) => ({ ...o, kind: 'inyuha' }))],
         lechonImg: {},
@@ -96,7 +96,7 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
     if (!menu || !value) return
     const [kind, id] = value.split('|')
     if (kind === 'package') {
-      const p = menu.packages.find((x) => x.id === id)
+      const p = [...menu.packages, ...menu.holidayPackages].find((x) => x.id === id)
       if (!p) return
       if (p.groups.length === 0 && !p.addOns?.length) return addLine({ kind, refId: id, qty: 1, choices: {}, addOns: {} })
       setChoices({})
@@ -180,6 +180,15 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
                   </option>
                 ))}
               </optgroup>
+              {menu.holidayPackages.length > 0 && (
+                <optgroup label="Christmas & New Year">
+                  {menu.holidayPackages.map((p) => (
+                    <option key={p.id} value={`package|${p.id}`}>
+                      {p.name} · {peso(p.price)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               <optgroup label="Whole lechon">
                 {menu.whole.map((o) => (
                   <option key={o.id} value={`lechon|${o.id}`}>

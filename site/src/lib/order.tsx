@@ -75,9 +75,9 @@ function reducer(state: Line[], action: Action): Line[] {
 
 const STORAGE_KEY = 'fc-table-v1'
 
-function loadLines(): Line[] {
+function loadLines(key: string): Line[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(key)
     return raw ? (JSON.parse(raw) as Line[]) : []
   } catch {
     return []
@@ -108,8 +108,9 @@ export interface Flight {
 
 const Ctx = createContext<OrderCtx | null>(null)
 
-export function OrderProvider({ children }: { children: ReactNode }) {
-  const [lines, dispatch] = useReducer(reducer, undefined, loadLines)
+/** `storageKey` keeps the holiday page's table separate from the regular one. */
+export function OrderProvider({ children, storageKey = STORAGE_KEY }: { children: ReactNode; storageKey?: string }) {
+  const [lines, dispatch] = useReducer(reducer, storageKey, loadLines)
   const [flights, setFlights] = useState<Flight[]>([])
   const [bump, setBump] = useState(0)
   const barRef = useRef<HTMLElement | null>(null)
@@ -117,11 +118,11 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
+      localStorage.setItem(storageKey, JSON.stringify(lines))
     } catch {
       /* storage unavailable: the table just won't survive a reload */
     }
-  }, [lines])
+  }, [lines, storageKey])
 
   const value = useMemo<OrderCtx>(() => {
     const food = lines.map((l) => resolveLine(l, menu)).filter((r): r is ResolvedLine => r !== null)

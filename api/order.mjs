@@ -2,6 +2,7 @@
 // Prices are recomputed from the database, never trusted from the browser.
 
 import { choiceError, DOWNPAYMENT_MIN, packagingLine, PICKUP_ID, peso, resolveLine, zoneFeeLabel } from '../site/src/shared/pricing.js'
+import { holidayDownMin, offMenuLines, slotsNeeded } from '../site/src/shared/holiday.js'
 import { esc, page, sendEmail } from '../server/email.mjs'
 import { loadMenu } from '../server/menu.mjs'
 import { db, HttpError, route, storage } from '../server/supabase.mjs'
@@ -53,8 +54,16 @@ export const POST = route(async (request) => {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) // Asia/Manila
   if (form.eventDate < today) throw new HttpError(400, 'That date has passed.')
 
-  const [blocked] = await db.select('blocked_dates', `day=eq.${form.eventDate}&select=day`)
-  if (blocked) throw new HttpError(409, 'Lenlyn is fully booked on that date. Please pick another day.')
+  // Christmas Eve / New Year's Eve: only the holiday menu, limited slots, holiday payment rules.
+  const [hs] = await db.select('holiday_settings', 'id=eq.1&select=*').catch(() => [])
+  const hSlots = hs?.enabled ? await db.rpc('holiday_slots').catch(() => []) : []
+  const holiday = hSlots.some((p) => p.event_date === form.eventDate)
+  const hItems = holiday ? await db.select('holiday_items', 'select=*') : []
+
+  if (!holiday) {
+    const [blocked] = await db.select('blocked_dates', `day=eq.${form.eventDate}&select=day`)
+    if (blocked) throw new HttpError(409, 'Lenlyn is fully booked on that date. Please pick another day.')
+  }
 
   const menu = await loadMenu()
   const lines = Array.isArray(data?.lines) ? data.lines.slice(0, 40) : []
@@ -65,7 +74,18 @@ export const POST = route(async (request) => {
     if (err) throw new HttpError(409, err)
     const r = resolveLine(l, menu)
     if (!r) throw new HttpError(409, 'Something on your table is no longer available. Please review your order.')
+    if (l.kind === 'package' && !holiday && menu.packages.find((p) => p.id === l.refId)?.holiday)
+      throw new HttpError(409, `${r.title} is only for Christmas Eve and New Year's Eve. Order it on the Christmas page.`)
     resolved.push(r)
+  }
+  const dayLabel = new Date(`${form.eventDate}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })
+  if (holiday) {
+    if (offMenuLines(lines, hItems).length) throw new HttpError(409, `On ${dayLabel} we only cook the holiday menu. Please order on the Christmas page.`)
+    for (const [pool, need] of Object.entries(slotsNeeded(lines, hItems))) {
+      const p = hSlots.find((x) => x.event_date === form.eventDate && x.pool === pool)
+      const left = p ? Math.max(0, p.slots - p.used) : 0
+      if (need > left) throw new HttpError(409, left ? `Only ${left} ${left === 1 ? 'slot' : 'slots'} left for ${p.label} on ${dayLabel}.` : `${p?.label ?? 'That item'} is fully booked on ${dayLabel}.`)
+    }
   }
   // Every website order comes in white tupperware, charged per 5 dishes.
   const pack = packagingLine(resolved)
@@ -74,8 +94,11 @@ export const POST = route(async (request) => {
   const PAY = { maribank: 'MariBank', pnb: 'PNB' }
   form.payChannel = PAY[form.payChannel] ?? form.payChannel
   const [settings] = await db.select('settings', 'id=eq.1&select=*').catch(() => [])
-  const minDown = Number(settings?.downpayment_min) || DOWNPAYMENT_MIN
-  form.down = form.down && (settings?.allow_downpayment ?? true) && subtotal > minDown
+  const minDown = holiday ? holidayDownMin(lines, hItems, hs) : Number(settings?.downpayment_min) || DOWNPAYMENT_MIN
+  // Holiday balances are due by the pay-by day (Dec 20); after it, holiday orders are paid in full.
+  const downAllowed = holiday ? today <= hs.pay_by : (settings?.allow_downpayment ?? true)
+  const payByLabel = holiday ? new Date(`${hs.pay_by}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : ''
+  form.down = form.down && downAllowed && subtotal > minDown
   if (form.down && form.downAmount < minDown) throw new HttpError(400, `The down payment must be at least ${peso(minDown)}.`)
   // Paying the whole total (or more) is simply a full payment.
   if (form.down && form.downAmount >= subtotal) form.down = false
@@ -101,7 +124,7 @@ export const POST = route(async (request) => {
 
   const items = resolved.map((r) => ({ kind: r.line.kind, refId: r.line.refId, choices: r.line.choices, addOns: r.line.addOns, addOnOptions: r.line.addOnOptions, option: r.line.option, title: r.title, detail: r.detail, qty: r.line.qty, unitPrice: r.unitPrice, total: r.total }))
   const summary = [
-    `FOOD CORNER ORDER ${orderId}`,
+    `FOOD CORNER ORDER ${orderId}${holiday ? ` (${dayLabel} holiday order)` : ''}`,
     '',
     ...resolved.flatMap((r) => [`${r.line.qty} × ${r.title} — ${peso(r.total)}`, ...r.detail.map((d) => `   ${d}`)]),
     '',
@@ -109,7 +132,7 @@ export const POST = route(async (request) => {
     `${zone.id === PICKUP_ID ? 'Pick-up' : `Delivery (${zone.label})`}: ${zoneFeeLabel(zone)}${zone.id !== PICKUP_ID ? ' (to be confirmed)' : ''}`,
     `Paid ${peso(amountPaid)}${form.down ? ' (down payment)' : ''} via ${form.payChannel || '—'}${form.reference ? ` · Ref ${form.reference}` : ''}`,
     ...(proofLater ? ['Payment screenshot: NOT uploaded, customer will send it on Messenger'] : []),
-    ...(form.down ? [`Balance: ${peso(subtotal - amountPaid)}, due on pick-up or delivery`] : []),
+    ...(form.down ? [`Balance: ${peso(subtotal - amountPaid)}, ${holiday ? `pay on or before ${payByLabel}` : 'due on pick-up or delivery'}`] : []),
     '',
     `When: ${fmtDate(form.eventDate)}, ${fmtTime(form.eventTime)}${form.occasion ? ` · ${form.occasion}` : ''}${form.pax ? ` · ${form.pax} pax` : ''}`,
     `Name: ${form.name}`,

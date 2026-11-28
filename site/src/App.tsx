@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChatFirst } from './components/ChatFirst'
 import { Checkout } from './components/Checkout'
 import { Header } from './components/Header'
+import { HolidayBanner } from './components/HolidayBanner'
 import { Hero } from './components/Hero'
 import { Footer, HowToOrder } from './components/HowToOrder'
 import { Lechon } from './components/Lechon'
@@ -27,6 +28,7 @@ export default function App() {
       <a href="#packages" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-[10px] focus:bg-sun focus:px-4 focus:py-2 focus:font-semibold">
         Skip to the menu
       </a>
+      <HolidayBanner />
       <Header />
       <main>
         <Hero pax={pax} onPax={setPax} />

@@ -1,4 +1,4 @@
-import { CalendarDots, ChartBar, ForkKnife, Package, Receipt, SignOut, UserCircle, UsersThree, type Icon } from '@phosphor-icons/react'
+import { CalendarDots, ChartBar, ForkKnife, Package, Receipt, SignOut, Star, UserCircle, UsersThree, type Icon } from '@phosphor-icons/react'
 import type { Session } from '@supabase/supabase-js'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -7,6 +7,7 @@ import { Button, Field, inputClass } from '../components/ui'
 import { Account } from './Account'
 import { Analytics } from './Analytics'
 import { CalendarView } from './Calendar'
+import { Holiday } from './Holiday'
 import { AdminData, useAdmin } from './data'
 import { Inventory } from './Inventory'
 import { MenuManager } from './MenuManager'
@@ -14,10 +15,11 @@ import { Orders } from './Orders'
 import { supabase, type Profile } from './sb'
 import { Team } from './Team'
 
-type Section = 'orders' | 'calendar' | 'analytics' | 'stock' | 'menu' | 'team' | 'account'
+type Section = 'orders' | 'holiday' | 'calendar' | 'analytics' | 'stock' | 'menu' | 'team' | 'account'
 
 const NAV: { id: Section; label: string; icon: Icon; owner?: boolean }[] = [
   { id: 'orders', label: 'Orders', icon: Receipt },
+  { id: 'holiday', label: 'Holiday', icon: Star },
   { id: 'calendar', label: 'Calendar', icon: CalendarDots },
   { id: 'analytics', label: 'Sales', icon: ChartBar },
   { id: 'stock', label: 'Stock', icon: Package },
@@ -141,6 +143,7 @@ function Shell() {
 
       <main className="min-w-0 pb-24 md:pb-10">
         {current === 'orders' && <Orders />}
+        {current === 'holiday' && <Holiday />}
         {current === 'calendar' && <CalendarView />}
         {current === 'analytics' && <Analytics />}
         {current === 'stock' && <Inventory />}
