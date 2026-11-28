@@ -1,4 +1,4 @@
-import { CalendarDots, ChartBar, ForkKnife, Package, Receipt, SignOut, Star, UserCircle, UsersThree, type Icon } from '@phosphor-icons/react'
+import { CalendarDots, ChartBar, ForkKnife, Package, Receipt, SignOut, Star, Truck, UserCircle, UsersThree, type Icon } from '@phosphor-icons/react'
 import type { Session } from '@supabase/supabase-js'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -7,6 +7,7 @@ import { Button, Field, inputClass } from '../components/ui'
 import { Account } from './Account'
 import { Analytics } from './Analytics'
 import { CalendarView } from './Calendar'
+import { Delivery } from './Delivery'
 import { Holiday } from './Holiday'
 import { AdminData, useAdmin } from './data'
 import { Inventory } from './Inventory'
@@ -15,7 +16,7 @@ import { Orders } from './Orders'
 import { supabase, type Profile } from './sb'
 import { Team } from './Team'
 
-type Section = 'orders' | 'holiday' | 'calendar' | 'analytics' | 'stock' | 'menu' | 'team' | 'account'
+type Section = 'orders' | 'holiday' | 'calendar' | 'analytics' | 'stock' | 'menu' | 'delivery' | 'team' | 'account'
 
 const NAV: { id: Section; label: string; icon: Icon; owner?: boolean }[] = [
   { id: 'orders', label: 'Orders', icon: Receipt },
@@ -24,6 +25,7 @@ const NAV: { id: Section; label: string; icon: Icon; owner?: boolean }[] = [
   { id: 'analytics', label: 'Sales', icon: ChartBar },
   { id: 'stock', label: 'Stock', icon: Package },
   { id: 'menu', label: 'Menu', icon: ForkKnife, owner: true },
+  { id: 'delivery', label: 'Delivery', icon: Truck, owner: true },
   { id: 'team', label: 'Team', icon: UsersThree, owner: true },
   { id: 'account', label: 'Account', icon: UserCircle },
 ]
@@ -148,15 +150,16 @@ function Shell() {
         {current === 'analytics' && <Analytics />}
         {current === 'stock' && <Inventory />}
         {current === 'menu' && <MenuManager />}
+        {current === 'delivery' && <Delivery />}
         {current === 'team' && <Team />}
         {current === 'account' && <Account />}
       </main>
 
       <nav className="leaf on-leaf fixed inset-x-0 bottom-0 z-30 grid border-t border-white/10 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden" style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0,1fr))` }} aria-label="Admin sections">
         {nav.map((n) => (
-          <button key={n.id} type="button" onClick={() => go(n.id)} aria-current={current === n.id ? 'page' : undefined} className={`relative flex h-16 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${current === n.id ? 'text-sun' : 'text-white/75'}`}>
+          <button key={n.id} type="button" onClick={() => go(n.id)} aria-current={current === n.id ? 'page' : undefined} className={`relative flex h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 font-semibold ${nav.length > 7 ? 'text-[10px] tracking-tight' : 'text-[11px]'} ${current === n.id ? 'text-sun' : 'text-white/75'}`}>
             <n.icon size={22} weight={current === n.id ? 'fill' : 'regular'} />
-            {n.label}
+            <span className="max-w-full truncate">{n.label}</span>
             {n.id === 'orders' && pending > 0 && <span className="num absolute right-[22%] top-2 rounded-full bg-chili px-1.5 text-[10px] text-white">{pending}</span>}
           </button>
         ))}

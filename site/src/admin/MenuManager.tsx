@@ -13,13 +13,12 @@ import { Empty, Page, Toggle } from './ui'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>
-type Tab = 'trays' | 'packages' | 'lechon' | 'zones' | 'payment'
+type Tab = 'trays' | 'packages' | 'lechon' | 'payment'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'trays', label: 'Dishes' },
   { id: 'packages', label: 'Packages' },
   { id: 'lechon', label: 'Lechon' },
-  { id: 'zones', label: 'Delivery areas' },
   { id: 'payment', label: 'Settings' },
 ]
 
@@ -119,7 +118,6 @@ export function MenuManager() {
       {tab === 'trays' && <Trays />}
       {tab === 'packages' && <Packages />}
       {tab === 'lechon' && <Lechon />}
-      {tab === 'zones' && <Zones />}
       {tab === 'payment' && (
         <div className="grid gap-6">
           <NotifySettings />
@@ -518,7 +516,8 @@ function Lechon() {
 
 /* ---------- Delivery areas ---------- */
 
-function Zones() {
+/** Delivery areas and their fees: shown in the admin's Delivery tab. */
+export function Zones() {
   const { rows, loading, save, remove } = useTable('zones')
   const [draft, setDraft] = useState<Row | null>(null)
   if (loading) return <div className="h-40 animate-pulse rounded-[20px] bg-ink/5" />
@@ -538,6 +537,9 @@ function Zones() {
                 <span className="num font-semibold text-leaf">{z.id === 'pickup' ? 'Free' : z.quote ? 'Quoted' : z.fee_min === z.fee_max ? peso(z.fee_min) : `${peso(z.fee_min)}–${peso(z.fee_max)}`}</span> · {z.detail}
               </p>
             </button>
+            <Button variant="ghost" size="sm" onClick={() => setDraft(z)}>
+              Edit
+            </Button>
             <Toggle checked={z.active} label={`${z.label} active`} onChange={(v) => save({ ...z, active: v })} />
           </li>
         ))}
