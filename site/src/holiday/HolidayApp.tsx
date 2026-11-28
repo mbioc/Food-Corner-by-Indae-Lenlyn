@@ -1,18 +1,17 @@
-import { ArrowDown, ArrowLeft, CalendarCheck, Check, Gift, MessengerLogo, Plus, Wallet } from '@phosphor-icons/react'
+import { ArrowDown, ArrowLeft, CalendarCheck, Check, Gift, MessengerLogo, Plus, Storefront, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChatFirst } from '../components/ChatFirst'
 import { Checkout } from '../components/Checkout'
 import { PackageBuilder } from '../components/PackageBuilder'
 import { TableBar } from '../components/TableBar'
 import { TableSheet } from '../components/TableSheet'
-import { Button, CheckChips } from '../components/ui'
+import { Button } from '../components/ui'
 import type { Package } from '../data/menu'
 import { asset } from '../lib/asset'
 import { messengerUrl, todayISO } from '../lib/checkout'
 import { MenuProvider, useMenu } from '../lib/menu'
 import { OrderProvider, peso, useOrder } from '../lib/order'
 import { holidayDownMin, slotsNeeded } from '../shared/holiday.js'
-import { EXTRAS } from '../shared/pricing.js'
 import { dayInfo, useHoliday, type HolidayData } from './data'
 import { Bauble, ChristmasSky, Garland, Parol, SnowyVillage } from './Decor'
 
@@ -39,10 +38,10 @@ interface Card {
 }
 
 const CARDS: Card[] = [
-  { pool: 'promo', kind: 'package', packageId: 'xmas-promo', title: 'Christmas Promo Menu', blurb: '3 kg lechon belly, Pork Menudo, Pork Humba, Spicy Chicken Buffalo and 30 pcs Pork Lumpia.', img: '/img/hero/lechon-belly.webp' },
+  { pool: 'promo', kind: 'package', packageId: 'xmas-promo', title: 'Christmas Promo Menu', blurb: '3 kg lechon belly, Pork Menudo, Pork Humba, Spicy Chicken Buffalo and 30 pcs Pork Lumpia. White tupperware is only ₱100 more.', img: '/img/hero/lechon-belly.webp' },
   { pool: 'belly', kind: 'belly', title: 'Lechon Belly', blurb: 'Crispy skin, juicy inside. Pick the size.', img: '/img/hero/lechon-belly.webp' },
   { pool: 'lechon', kind: 'package', packageId: 'xmas-lechon', title: 'Christmas Eve Lechon Package', blurb: 'Whole lechon with Pork Ribs Caldereta, Pork Humba, Lumpia (100 pcs), Fried Chicken and Bam-i.', img: '/img/holiday/xmas-lechon.webp', shared: 'Shares its slots with Whole Lechon' },
-  { pool: 'lechon', kind: 'whole', title: 'Whole Lechon', blurb: 'Priced by live weight. Add paluto from the laman-loob if you like.', img: '/img/hero/lechon-spit.webp', shared: 'Shares its slots with the Lechon Package' },
+  { pool: 'lechon', kind: 'whole', title: 'Whole Lechon', blurb: 'Priced by live weight. No paluto sa laman-loob for holiday orders.', img: '/img/hero/lechon-spit.webp', shared: 'Shares its slots with the Lechon Package' },
   { pool: 'belly-bilao', kind: 'package', packageId: 'bilao-belly', title: '3 Bilao with Lechon Belly', blurb: 'Spaghetti or Bam-i, Fried Chicken or Buffalo, Lumpia, plus 3 kg belly. Good for 17.', img: '/img/hero/bilao-spaghetti.webp' },
   { pool: 'bilao', kind: 'package', packageId: 'three-bilao', title: '3 Bilao, large', blurb: 'Spaghetti or Bam-i, Fried Chicken or Buffalo, and 50 pcs Lumpia. Good for 15 to 17.', img: '/img/hero/bilao-lumpia.webp' },
 ]
@@ -105,7 +104,7 @@ function HolidayPage() {
           <h1 className="display mt-2 text-[2.5rem] font-extrabold leading-[1.02] text-white md:text-6xl">
             {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
           </h1>
-          <p className="mt-4 max-w-xl text-lg text-white/85">Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche. Slots are limited, so book early.</p>
+          <p className="mt-4 max-w-xl text-lg text-white/85">Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.</p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-chili px-4 py-1.5 text-sm font-bold text-white shadow-[0_8px_24px_-10px_rgba(200,50,31,.9)]">
             <Gift size={16} weight="fill" /> Limited slots for Dec 24 and Dec 31
           </p>
@@ -176,7 +175,7 @@ function HolidayPage() {
 
       {/* Rules */}
       <section className="mx-auto max-w-6xl px-4 md:px-8" aria-label="Holiday order rules">
-        <ul className="relative grid gap-3 overflow-hidden rounded-[22px] bg-tag p-4 pt-6 text-ink shadow-[0_20px_40px_-26px_rgba(0,0,0,.6)] sm:grid-cols-3 md:p-5 md:pt-7">
+        <ul className="relative grid gap-3 overflow-hidden rounded-[22px] bg-tag p-4 pt-6 text-ink shadow-[0_20px_40px_-26px_rgba(0,0,0,.6)] sm:grid-cols-2 md:p-5 md:pt-7 lg:grid-cols-4">
           <li aria-hidden className="absolute inset-x-0 top-0 h-2.5 bg-[repeating-linear-gradient(-45deg,#c8321f_0_12px,#fbfcc6_12px_24px)]" />
           <li className="flex gap-3">
             <Wallet size={26} weight="duotone" className="shrink-0 text-chili" />
@@ -196,6 +195,13 @@ function HolidayPage() {
             <span className="text-sm">
               <b className="block">Fully paid by {payBy}</b>
               Pay the balance on or before {payBy}. Bayad na tanan sa {payBy}.
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <Storefront size={26} weight="duotone" className="shrink-0 text-chili" />
+            <span className="text-sm">
+              <b className="block">Pick-up only</b>
+              No delivery for holiday orders. Need a rider? Book your own with <b>Deliverthing</b> on Messenger.
             </span>
           </li>
           <li className="flex gap-3">
@@ -259,6 +265,7 @@ function HolidayPage() {
 
       <TableBar onOpen={() => setTableOpen(true)} />
       <TableSheet
+        totalNote="Total with tupperware · pick-up only"
         open={tableOpen}
         onClose={() => setTableOpen(false)}
         onCheckout={() => {
@@ -306,11 +313,9 @@ function HolidayCard({
   const imgRef = useRef<HTMLDivElement>(null)
   const options = card.kind === 'belly' ? menu.belly : card.kind === 'whole' ? menu.whole : []
   const [size, setSize] = useState(options[0]?.id ?? '')
-  const [paluto, setPaluto] = useState<string[]>([])
-  const PALUTO = EXTRAS.find((e) => e.id === 'paluto')!
   const opt = options.find((o) => o.id === size) ?? options[0]
   const full = left <= 0
-  const price = pkg ? pkg.price : (opt?.price ?? 0) + (card.kind === 'whole' ? paluto.length * PALUTO.price : 0)
+  const price = pkg ? pkg.price : (opt?.price ?? 0)
   const needsBuilder = !!pkg && (pkg.groups.length > 0 || !!pkg.addOns?.length)
 
   const onAdd = () => {
@@ -318,7 +323,6 @@ function HolidayCard({
     if (pkg) return needsBuilder ? onBuild(pkg) : onAddPackage(pkg, imgRef.current)
     if (!opt) return
     add({ kind: card.kind === 'whole' ? 'lechon' : 'belly', refId: opt.id }, imgRef.current)
-    if (card.kind === 'whole' && paluto.length) add({ kind: 'extra', refId: 'paluto', picks: paluto })
   }
 
   return (
@@ -368,14 +372,6 @@ function HolidayCard({
                 </button>
               )
             })}
-          </div>
-        )}
-        {card.kind === 'whole' && (
-          <div className="mt-4">
-            <p className="text-sm font-semibold">Paluto sa laman-loob · {peso(PALUTO.price)} per dish</p>
-            <div className="mt-2">
-              <CheckChips label="Paluto sa laman-loob" options={PALUTO.options} value={paluto} onChange={setPaluto} />
-            </div>
           </div>
         )}
 

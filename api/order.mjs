@@ -109,6 +109,7 @@ export const POST = route(async (request) => {
   if (!zone) throw new HttpError(400, 'Choose delivery or pick-up.')
   if (pickupOnly && zone.id !== PICKUP_ID) throw new HttpError(400, 'Your order has a pick-up-only package.')
   if (zone.id !== PICKUP_ID && !form.address) throw new HttpError(400, 'We need the delivery address.')
+  if (holiday && zone.id !== PICKUP_ID) throw new HttpError(400, 'Holiday orders are pick-up only. Book your own rider with Deliverthing if you need delivery.')
 
   // A customer whose phone can't upload may send the screenshot on Messenger instead.
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(data?.proof?.dataUrl ?? '')

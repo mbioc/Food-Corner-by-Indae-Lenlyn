@@ -34,6 +34,7 @@ export interface ResolvedLine {
   img: string
   pickupOnly: boolean
   dishes?: number // counted for the tupperware fee
+  packFee?: number // flat tupperware fee for this line
 }
 
 type PricingMenu = ReturnType<typeof usePricingMenu>

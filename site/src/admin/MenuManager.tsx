@@ -308,6 +308,9 @@ function Packages() {
             <Field label="Dishes for the tupperware fee" htmlFor="p-dishes" optional hint={`₱150 for every 5 dishes. Leave empty to count it: ${packageDishes({ fixed: draft.fixed ?? [], groups: draft.groups ?? [] })} dishes (the lechon isn't counted).`}>
               <input id="p-dishes" type="number" min={0} className={`num ${inputClass()}`} value={draft.dishes ?? ''} onChange={(e) => set({ dishes: e.target.value === '' ? null : Number(e.target.value) })} />
             </Field>
+            <Field label="Flat tupperware fee (₱)" htmlFor="p-packfee" optional hint="Charge this per package instead of counting dishes, e.g. 100 for the Christmas Promo.">
+              <input id="p-packfee" type="number" min={0} className={`num ${inputClass()}`} value={draft.packaging_fee ?? ''} onChange={(e) => set({ packaging_fee: e.target.value === '' ? null : Number(e.target.value) })} />
+            </Field>
             <label className="flex items-center gap-3 font-semibold">
               <Toggle checked={draft.pickup_only} label="Pick-up only" onChange={(v) => set({ pickup_only: v })} /> Pick-up only (no delivery)
             </label>

@@ -2,6 +2,7 @@
 // Prices come from the database, the same as website orders.
 
 import { choiceError, PICKUP_ID, peso, resolveLine } from '../../site/src/shared/pricing.js'
+import { offMenuLines, slotsNeeded } from '../../site/src/shared/holiday.js'
 import { loadMenu } from '../../server/menu.mjs'
 import { db, HttpError, requireStaff, route } from '../../server/supabase.mjs'
 
@@ -55,6 +56,21 @@ export const POST = route(async (request) => {
   const zone = menu.zones.find((z) => z.id === form.zone)
   if (!zone) throw new HttpError(400, 'Choose pick-up or a delivery area.')
   const pickup = zone.id === PICKUP_ID
+
+  // Christmas Eve / New Year's Eve walk-ins follow the holiday rules and use up the same slots.
+  const [hs] = await db.select('holiday_settings', 'id=eq.1&select=*').catch(() => [])
+  const hSlots = hs?.enabled ? await db.rpc('holiday_slots').catch(() => []) : []
+  if (hSlots.some((p) => p.event_date === form.eventDate)) {
+    const hItems = await db.select('holiday_items', 'select=*')
+    const dayLabel = new Date(`${form.eventDate}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })
+    if (offMenuLines(lines, hItems).length) throw new HttpError(409, `On ${dayLabel} only the holiday menu is cooked (no paluto, no regular trays).`)
+    if (!pickup) throw new HttpError(400, 'Holiday orders are pick-up only.')
+    for (const [pool, need] of Object.entries(slotsNeeded(lines, hItems))) {
+      const p = hSlots.find((x) => x.event_date === form.eventDate && x.pool === pool)
+      const left = p ? Math.max(0, p.slots - p.used) : 0
+      if (need > left) throw new HttpError(409, left ? `Only ${left} ${left === 1 ? 'slot' : 'slots'} left for ${p.label} on ${dayLabel}.` : `${p?.label ?? 'That item'} is fully booked on ${dayLabel}.`)
+    }
+  }
   if (!pickup && !form.address) throw new HttpError(400, 'Enter the delivery address.')
   const feeIn = data?.deliveryFee
   const deliveryFee = pickup ? 0 : feeIn === '' || feeIn === null || feeIn === undefined ? null : Math.max(0, Math.round(Number(feeIn) || 0))

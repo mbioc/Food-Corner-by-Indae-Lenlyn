@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowsOut, Check, CheckCircle, CopySimple, DownloadSimple, ImageSquare, MessengerLogo, Phone, ShareNetwork, WarningCircle } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowsOut, Check, CheckCircle, CopySimple, DownloadSimple, ImageSquare, MessengerLogo, Phone, ShareNetwork, Storefront, WarningCircle } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -50,7 +50,9 @@ export interface HolidayCheckout {
 export function Checkout({ open, onClose, holiday }: { open: boolean; onClose: () => void; holiday?: HolidayCheckout }) {
   const { lines, resolved, subtotal, hasPickupOnly, clear } = useOrder()
   const menu = useMenu()
-  const { zones: ZONES, blocked } = menu
+  const { blocked } = menu
+  // Holiday orders are pick-up only.
+  const ZONES = holiday ? menu.zones.filter((z) => z.id === PICKUP_ID) : menu.zones
   const dp = holiday ? { enabled: holiday.canDown, min: holiday.downMin } : menu.downpayment
   const balanceDue = holiday ? `pay on or before ${holiday.payBy}` : 'due on pick-up or delivery'
   const reduce = useReducedMotion()
@@ -61,7 +63,7 @@ export function Checkout({ open, onClose, holiday }: { open: boolean; onClose: (
   const holidayDay = !holiday && menu.holiday.enabled && menu.holiday.dates.includes(form.eventDate)
   // The holiday page orders for one fixed date.
   useEffect(() => {
-    if (holiday && open) setForm((f) => (f.eventDate === holiday.date ? f : { ...f, eventDate: holiday.date }))
+    if (holiday && open) setForm((f) => (f.eventDate === holiday.date && f.zone === PICKUP_ID ? f : { ...f, eventDate: holiday.date, zone: PICKUP_ID }))
   }, [holiday, open])
   const [proof, setProof] = useState<{ dataUrl: string; name: string } | null>(null)
   const [proofBusy, setProofBusy] = useState(false)
@@ -255,6 +257,14 @@ export function Checkout({ open, onClose, holiday }: { open: boolean; onClose: (
                   </Field>
                 </div>
 
+                {holiday && (
+                  <p className="flex gap-2 rounded-[12px] bg-sun/40 p-3 text-sm">
+                    <Storefront size={18} weight="bold" className="mt-0.5 shrink-0 text-leaf" />
+                    <span>
+                      <b>Holiday orders are pick-up only</b> at our kitchen in Tabgas. Want it delivered? Book your own rider with <b>Deliverthing</b> on Messenger.
+                    </span>
+                  </p>
+                )}
                 <fieldset>
                   <legend className="text-sm font-semibold">Delivery or pick-up</legend>
                   {hasPickupOnly && <p className="mt-1 text-sm text-ink-soft">Your order includes a pick-up-only package.</p>}

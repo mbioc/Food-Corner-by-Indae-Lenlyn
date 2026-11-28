@@ -8,7 +8,7 @@
  * @typedef {{ id: string, label: string, choose: number, options: Opt[] }} ChoiceGroup
  * @typedef {{ id: string, name: string, price: number, perUnit?: string, max?: number, img?: string, options?: string[] }} AddOn
  * @typedef {{ id: string, code: string, name: string, price: number, paxMin: number, paxMax: number, summary: string,
- *   fixed: { name: string, img: string }[], groups: ChoiceGroup[], freebies?: string[], pickupOnly?: boolean, addOns?: AddOn[], dishes?: number | null }} Package
+ *   fixed: { name: string, img: string }[], groups: ChoiceGroup[], freebies?: string[], pickupOnly?: boolean, addOns?: AddOn[], dishes?: number | null, packagingFee?: number | null }} Package
  * @typedef {{ id: string, label: string, detail: string, feeMin: number, feeMax: number, quote?: boolean }} Zone
  * @typedef {{ trays: Tray[], lechon: LechonOption[], packages: Package[], zones: Zone[] }} Menu
  */
@@ -38,12 +38,17 @@ export function packageDishes(p) {
 /** The tupperware line added to a website order, or null when nothing on it needs containers. */
 export function packagingLine(resolved) {
   const dishes = resolved.reduce((n, r) => n + (r.dishes ?? 0), 0)
-  if (!dishes) return null
-  const fee = Math.ceil(dishes / PACKAGING.per) * PACKAGING.fee
+  // Some packages have their own flat tupperware price (the Christmas Promo is ₱100).
+  const flat = resolved.filter((r) => r.packFee)
+  if (!dishes && !flat.length) return null
+  const fee = (dishes ? Math.ceil(dishes / PACKAGING.per) * PACKAGING.fee : 0) + flat.reduce((n, r) => n + r.packFee, 0)
   return {
     line: { kind: 'packaging', refId: 'tupperware', qty: 1, key: 'packaging' },
     title: 'White tupperware containers',
-    detail: [`For ${dishes} ${dishes === 1 ? 'dish' : 'dishes'} (${peso(PACKAGING.fee)} per ${PACKAGING.per} dishes)`],
+    detail: [
+      ...(dishes ? [`For ${dishes} ${dishes === 1 ? 'dish' : 'dishes'} (${peso(PACKAGING.fee)} per ${PACKAGING.per} dishes)`] : []),
+      ...flat.map((r) => `${r.title}: ${peso(r.packFee / r.line.qty)}${r.line.qty > 1 ? ` x ${r.line.qty}` : ''}`),
+    ],
     unitPrice: fee,
     total: fee,
     img: '',
@@ -152,7 +157,8 @@ export function resolveLine(line, menu) {
       total: unitPrice * qty,
       img: p.fixed[0]?.img ?? p.groups[0]?.options[0]?.img ?? '',
       pickupOnly: !!p.pickupOnly,
-      dishes: packageDishes(p) * qty,
+      dishes: p.packagingFee !== null && p.packagingFee !== undefined ? 0 : packageDishes(p) * qty,
+      packFee: p.packagingFee !== null && p.packagingFee !== undefined ? Number(p.packagingFee) * qty : 0,
     }
   }
   return null

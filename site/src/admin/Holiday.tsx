@@ -1,4 +1,4 @@
-import { ArrowSquareOut, Storefront, Truck } from '@phosphor-icons/react'
+import { ArrowSquareOut, Plus, Storefront, Truck } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Field, inputClass } from '../components/ui'
 import { asset } from '../lib/asset'
@@ -8,6 +8,7 @@ import { fmtTime, peso } from './meta'
 import { OrderDrawer } from './OrderDrawer'
 import { supabase } from './sb'
 import { Empty, Page, PayPill, StatusPill, Toggle } from './ui'
+import { WalkInSheet } from './WalkIn'
 
 interface Settings {
   enabled: boolean
@@ -29,7 +30,7 @@ const dayName = (d: string) => DAY[d.slice(5)] ?? d
 
 /** Christmas / New Year: slots used per item and per day, the holiday orders, and the page settings. */
 export function Holiday() {
-  const { me, orders, toast } = useAdmin()
+  const { me, orders, toast, reload } = useAdmin()
   const owner = me.role === 'owner'
   const [settings, setSettings] = useState<Settings | null>(null)
   const [pools, setPools] = useState<Pool[]>([])
@@ -38,6 +39,7 @@ export function Holiday() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [walkIn, setWalkIn] = useState(false)
 
   const load = async () => {
     const [s, p, i] = await Promise.all([
@@ -101,9 +103,14 @@ export function Holiday() {
     <Page
       title="Holiday orders"
       actions={
+        <>
+        <Button variant="leaf" size="sm" disabled={!current} onClick={() => setWalkIn(true)}>
+          <Plus size={16} weight="bold" /> Add walk-in order
+        </Button>
         <a href={asset('/holiday-season')} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-white px-3 text-sm font-semibold text-leaf ring-1 ring-inset ring-ink/12">
           Open the Christmas page <ArrowSquareOut size={16} weight="bold" />
         </a>
+        </>
       }
     >
       <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[16px] bg-white p-4 ring-1 ring-inset ring-ink/8">
@@ -235,6 +242,17 @@ export function Holiday() {
       )}
 
       <OrderDrawer order={open} onClose={() => setOpenId(null)} />
+      {current && (
+        <WalkInSheet
+          open={walkIn}
+          onClose={() => setWalkIn(false)}
+          holiday={{ date: current, label: dayName(current), items }}
+          onSaved={(o) => {
+            void reload()
+            setOpenId(o.id)
+          }}
+        />
+      )}
     </Page>
   )
 }

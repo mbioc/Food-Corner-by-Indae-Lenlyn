@@ -3,7 +3,7 @@ import { peso, useOrder } from '../lib/order'
 import { Sheet } from './Sheet'
 import { Button, Stepper } from './ui'
 
-export function TableSheet({ open, onClose, onCheckout }: { open: boolean; onClose: () => void; onCheckout: () => void }) {
+export function TableSheet({ open, onClose, onCheckout, totalNote = 'Total with tupperware · delivery fee added next' }: { open: boolean; onClose: () => void; onCheckout: () => void; totalNote?: string }) {
   const { resolved, subtotal, setQty, remove, hasPickupOnly, count } = useOrder()
 
   return (
@@ -14,7 +14,7 @@ export function TableSheet({ open, onClose, onCheckout }: { open: boolean; onClo
       footer={
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-ink-soft">Total with tupperware · delivery fee added next</p>
+            <p className="text-sm text-ink-soft">{totalNote}</p>
             <p className="num display text-2xl font-extrabold">{peso(subtotal)}</p>
           </div>
           <Button size="lg" onClick={onCheckout} disabled={count === 0} data-autofocus>

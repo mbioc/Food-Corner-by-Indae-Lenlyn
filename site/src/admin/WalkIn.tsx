@@ -6,6 +6,7 @@ import { Button, CheckChips, Field, Stepper, inputClass } from '../components/ui
 import type { Package } from '../data/menu'
 import { fetchMenu, type Menu } from '../lib/menu'
 import { EXTRAS, PICKUP_ID, resolveLine } from '../shared/pricing.js'
+import { poolOf, type HolidayItem } from '../shared/holiday.js'
 import { useAdmin } from './data'
 import { manilaToday, peso } from './meta'
 import { adminApi, type Order } from './sb'
@@ -22,7 +23,8 @@ function nowRounded() {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (o: Order) => void }) {
+/** `holiday` locks the form to one holiday date: pick-up only and holiday-menu items only. */
+export function WalkInSheet({ open, onClose, onSaved, holiday }: { open: boolean; onClose: () => void; onSaved: (o: Order) => void; holiday?: { date: string; label: string; items: HolidayItem[] } }) {
   const { toast } = useAdmin()
   const [menu, setMenu] = useState<Menu | null>(null)
   const [lines, setLines] = useState<Line[]>([])
@@ -58,7 +60,7 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
     setMobile('')
     setEmail('')
     setFbName('')
-    setEventDate(manilaToday())
+    setEventDate(holiday?.date ?? manilaToday())
     setEventTime(nowRounded())
     setZone(PICKUP_ID)
     setAddress('')
@@ -149,7 +151,7 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
     <Sheet
       open={open}
       onClose={onClose}
-      title="Add walk-in order"
+      title={holiday ? `Walk-in · ${holiday.label}` : 'Add walk-in order'}
       wideClass="md:w-[640px]"
       footer={
         <div className="flex items-center gap-3">
@@ -174,7 +176,7 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
             <select id="wi-add" data-autofocus className={`${inputClass()} mt-2`} value="" onChange={(e) => pick(e.target.value)}>
               <option value="">Add an item…</option>
               <optgroup label="Packages">
-                {menu.packages.map((p) => (
+                {menu.packages.filter((p) => !holiday || poolOf({ kind: 'package', refId: p.id }, holiday.items)).map((p) => (
                   <option key={p.id} value={`package|${p.id}`}>
                     {p.name} · {peso(p.price)}
                   </option>
@@ -203,7 +205,7 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
                   </option>
                 ))}
               </optgroup>
-              {menu.inyuha.length > 0 && (
+              {!holiday && menu.inyuha.length > 0 && (
                 <optgroup label="Lechon Inyuha (customer's pig)">
                   {menu.inyuha.map((o) => (
                     <option key={o.id} value={`inyuha|${o.id}`}>
@@ -212,15 +214,17 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
                   ))}
                 </optgroup>
               )}
-              <optgroup label="Large trays">
-                {menu.trays.map((t) => (
-                  <option key={t.id} value={`tray|${t.id}`}>
-                    {t.name} · {peso(t.price)}
-                  </option>
-                ))}
-              </optgroup>
+              {!holiday && (
+                <optgroup label="Large trays">
+                  {menu.trays.map((t) => (
+                    <option key={t.id} value={`tray|${t.id}`}>
+                      {t.name} · {peso(t.price)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               <optgroup label="Extras">
-                {EXTRAS.map((e) => (
+                {EXTRAS.filter((e) => !holiday || e.id !== 'paluto').map((e) => (
                   <option key={e.id} value={`extra|${e.id}`}>
                     {e.name} · {peso(e.price)}
                   </option>
@@ -364,13 +368,25 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
           <section className="grid gap-4">
             <h3 className="display text-lg font-bold">When and where</h3>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Date needed" htmlFor="wi-date">
-                <DateField id="wi-date" value={eventDate} onChange={setEventDate} />
-              </Field>
+              {holiday ? (
+                <div>
+                  <p className="mb-2 text-sm font-semibold">Date needed</p>
+                  <p className="flex h-12 items-center rounded-[14px] bg-chili/10 px-4 font-semibold text-chili">{holiday.label}</p>
+                </div>
+              ) : (
+                <Field label="Date needed" htmlFor="wi-date">
+                  <DateField id="wi-date" value={eventDate} onChange={setEventDate} />
+                </Field>
+              )}
               <Field label="Time" htmlFor="wi-time">
                 <TimeField id="wi-time" value={eventTime} onChange={setEventTime} />
               </Field>
             </div>
+            {holiday ? (
+              <p className="rounded-[12px] bg-sun/40 p-3 text-sm">
+                <b>Pick-up only.</b> Holiday orders have no delivery. If the customer needs a rider, they book Deliverthing themselves.
+              </p>
+            ) : (
             <Field label="Pick-up or delivery" htmlFor="wi-zone">
               <select id="wi-zone" className={inputClass()} value={zone} onChange={(e) => setZone(e.target.value)}>
                 {menu.zones.map((z) => (
@@ -380,7 +396,8 @@ export function WalkInSheet({ open, onClose, onSaved }: { open: boolean; onClose
                 ))}
               </select>
             </Field>
-            {zone !== PICKUP_ID && (
+            )}
+            {!holiday && zone !== PICKUP_ID && (
               <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
                 <Field label="Delivery address" htmlFor="wi-address">
                   <input id="wi-address" className={inputClass()} value={address} onChange={(e) => setAddress(e.target.value)} />

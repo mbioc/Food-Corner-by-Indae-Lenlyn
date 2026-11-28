@@ -14,7 +14,7 @@ export async function loadMenu({ includeUnavailable = false } = {}) {
     lechon: lechon.map((o) => ({ id: o.id, kind: o.kind, label: o.label, kilos: Number(o.kilos), price: o.price })),
     packages: packages.map((p) => ({
       id: p.id, code: p.code, name: p.name, price: p.price, paxMin: p.pax_min, paxMax: p.pax_max, summary: p.summary,
-      fixed: p.fixed, groups: p.groups, freebies: p.freebies, pickupOnly: p.pickup_only, addOns: p.add_ons, dishes: p.dishes, holiday: p.holiday,
+      fixed: p.fixed, groups: p.groups, freebies: p.freebies, pickupOnly: p.pickup_only, addOns: p.add_ons, dishes: p.dishes, holiday: p.holiday, packagingFee: p.packaging_fee,
     })),
     zones: zones.map((z) => ({ id: z.id, label: z.label, detail: z.detail, feeMin: z.fee_min, feeMax: z.fee_max, quote: z.quote })),
   }
