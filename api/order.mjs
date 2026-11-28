@@ -40,6 +40,11 @@ export const POST = route(async (request) => {
     zone: clean(f.zone, 40),
     address: clean(f.address, 400),
     landmark: clean(f.landmark, 200),
+    // Only a sensible Philippine spot counts as a pin.
+    pin:
+      Number.isFinite(Number(f.pin?.lat)) && Number.isFinite(Number(f.pin?.lng)) && Math.abs(Number(f.pin.lat) - 12) < 10 && Math.abs(Number(f.pin.lng) - 122) < 8
+        ? { lat: Math.round(Number(f.pin.lat) * 1e6) / 1e6, lng: Math.round(Number(f.pin.lng) * 1e6) / 1e6 }
+        : null,
     notes: clean(f.notes, 600),
     tupperware: f.tupperware === true,
     down: f.payPlan === 'down',
@@ -146,7 +151,7 @@ export const POST = route(async (request) => {
     `Mobile: ${form.mobile}`,
     ...(form.email ? [`Email: ${form.email}`] : []),
     ...(form.fbName ? [`Facebook: ${form.fbName}`] : []),
-    ...(zone.id !== PICKUP_ID ? [`Address: ${form.address}`, ...(form.landmark ? [`Landmark: ${form.landmark}`] : [])] : []),
+    ...(zone.id !== PICKUP_ID ? [`Address: ${form.address}`, ...(form.landmark ? [`Landmark: ${form.landmark}`] : []), ...(form.pin ? [`Map pin: https://www.google.com/maps?q=${form.pin.lat},${form.pin.lng}`] : [])] : []),
     ...(form.notes ? [`Notes: ${form.notes}`] : []),
   ].join('\n')
 
@@ -164,6 +169,8 @@ export const POST = route(async (request) => {
     zone_label: zone.label,
     address: form.address || null,
     landmark: form.landmark || null,
+    pin_lat: zone.id !== PICKUP_ID && form.pin ? form.pin.lat : null,
+    pin_lng: zone.id !== PICKUP_ID && form.pin ? form.pin.lng : null,
     notes: form.notes || null,
     pay_channel: form.payChannel || null,
     reference: form.reference || null,

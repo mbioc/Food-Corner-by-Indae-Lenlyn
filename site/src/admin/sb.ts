@@ -50,6 +50,8 @@ export interface Order {
   fb_name: string | null
   event_date: string
   event_time: string | null // null: holiday order, time to confirm
+  pin_lat: number | null // delivery spot pinned on the map
+  pin_lng: number | null
   occasion: string | null
   pax: number | null
   zone_id: string | null

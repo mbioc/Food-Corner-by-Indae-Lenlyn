@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowsOut, Check, CheckCircle, CopySimple, DownloadSimple, ImageSquare, MessengerLogo, Phone, ShareNetwork, Storefront, WarningCircle } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { BUSINESS, ORDER_HOURS, PAYMENTS, PICKUP_ID, type PayChannel } from '../data/business'
 import { PACKAGING } from '../shared/pricing.js'
@@ -28,6 +28,9 @@ import type { Zone } from '../data/business'
 import { DateField, TimeField } from './DateTimeFields'
 import { Sheet } from './Sheet'
 import { Button, Field, inputClass } from './ui'
+
+// Leaflet only downloads when a customer picks delivery.
+const MapPin = lazy(() => import('./MapPin'))
 
 const STEP_TITLES = ['Your details', 'When and where', 'Pay and send']
 
@@ -318,6 +321,16 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                     <Field label="Landmark" htmlFor="co-landmark" optional>
                       <input id="co-landmark" className={inputClass()} placeholder="Near the chapel, blue gate…" value={form.landmark} onChange={(e) => set('landmark', e.target.value)} />
                     </Field>
+                    <div>
+                      <p className="text-sm font-semibold">
+                        Pin your location on the map <span className="font-normal text-ink-soft">(optional, helps the rider find you)</span>
+                      </p>
+                      <div className="mt-2">
+                        <Suspense fallback={<div className="h-64 animate-pulse rounded-[14px] bg-ink/6 md:h-72" />}>
+                          <MapPin value={form.pin} onChange={(p) => set('pin', p)} />
+                        </Suspense>
+                      </div>
+                    </div>
                     <p className="text-sm text-ink-soft">The delivery fee ({feeLabel(zone.id, ZONES)}) is paid separately. Lenlyn confirms the exact amount with you.</p>
                   </>
                 )}

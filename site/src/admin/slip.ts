@@ -84,7 +84,7 @@ export function slipHtml(o: Order, printedAt = new Date()): string {
   ${[o.occasion, o.pax ? `${o.pax} pax` : ''].filter(Boolean).length ? `<div class="sub">${esc([o.occasion, o.pax ? `${o.pax} pax` : ''].filter(Boolean).join(' · '))}</div>` : ''}
 </div>
 <div class="lbl">${pickup ? 'Pick-up at the kitchen' : 'Delivery'}</div>
-${pickup ? '' : `<div class="note">${esc(o.zone_label)}</div><div>${esc(o.address)}</div>${o.landmark ? `<div>Landmark: ${esc(o.landmark)}</div>` : ''}`}
+${pickup ? '' : `<div class="note">${esc(o.zone_label)}</div><div>${esc(o.address)}</div>${o.landmark ? `<div>Landmark: ${esc(o.landmark)}</div>` : ''}${o.pin_lat !== null && o.pin_lng !== null ? `<div>Map pin: ${o.pin_lat}, ${o.pin_lng}</div>` : ''}`}
 <div class="rule"></div>
 <div class="lbl">Customer</div>
 <div class="note">${esc(o.customer_name)}</div>

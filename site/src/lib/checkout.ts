@@ -13,6 +13,7 @@ export interface CheckoutForm {
   zone: string
   address: string
   landmark: string
+  pin: { lat: number; lng: number } | null // delivery spot pinned on the map
   notes: string
   tupperware: boolean
   payChannel: string
@@ -34,6 +35,7 @@ export const EMPTY_FORM: CheckoutForm = {
   zone: '',
   address: '',
   landmark: '',
+  pin: null,
   notes: '',
   tupperware: false,
   payChannel: '',
@@ -140,12 +142,16 @@ export function orderText(orderId: string, lines: ResolvedLine[], subtotal: numb
   if (zone && zone.id !== PICKUP_ID) {
     out.push(`Address: ${f.address}`)
     if (f.landmark) out.push(`Landmark: ${f.landmark}`)
+    if (f.pin) out.push(`Map pin: ${pinUrl(f.pin)}`)
   }
   if (f.notes) out.push(`Notes: ${f.notes}`)
   return out.join('\n')
 }
 
 export const messengerUrl = () => `https://m.me/${BUSINESS.messenger}`
+
+/** A Google Maps link to a pinned spot, for the rider. */
+export const pinUrl = (p: { lat: number; lng: number }) => `https://www.google.com/maps?q=${p.lat},${p.lng}`
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i
 

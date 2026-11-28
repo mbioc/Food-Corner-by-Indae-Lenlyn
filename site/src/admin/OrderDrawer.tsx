@@ -1,4 +1,4 @@
-import { ChatText, Check, MessengerLogo, Phone, Printer, X } from '@phosphor-icons/react'
+import { ChatText, Check, MapPin, MessengerLogo, Phone, Printer, X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { Button, inputClass } from '../components/ui'
@@ -154,6 +154,11 @@ export function OrderDrawer({ order: incoming, onClose }: { order: Order | null;
           <>
             <p className="mt-1">{order.address}</p>
             {order.landmark && <p className="text-ink-soft">Landmark: {order.landmark}</p>}
+            {order.pin_lat !== null && order.pin_lng !== null && (
+              <a href={`https://www.google.com/maps?q=${order.pin_lat},${order.pin_lng}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-chili/10 px-3 text-sm font-semibold text-chili">
+                <MapPin size={16} weight="fill" /> Open the customer's map pin
+              </a>
+            )}
             <div className="mt-3 flex items-end gap-2">
               <label className="flex-1">
                 <span className="text-sm font-semibold">Delivery fee (₱)</span>
