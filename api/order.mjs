@@ -62,6 +62,9 @@ export const POST = route(async (request) => {
   // Christmas Eve / New Year's Eve: only the holiday menu, limited slots, holiday payment rules.
   const [hs] = await db.select('holiday_settings', 'id=eq.1&select=*').catch(() => [])
   const hSlots = hs?.enabled ? await db.rpc('holiday_slots').catch(() => []) : []
+  // A holiday day Lenlyn hasn't opened yet (New Year opens after Christmas fills up).
+  if (hSlots.some((p) => p.event_date === form.eventDate && p.open === false))
+    throw new HttpError(409, `Orders for ${new Date(`${form.eventDate}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} aren't open yet. Please check back soon.`)
   const holiday = hSlots.some((p) => p.event_date === form.eventDate)
   // Holiday orders don't ask for a time: Lenlyn confirms the pick-up time.
   if (holiday) form.eventTime = null
@@ -102,7 +105,7 @@ export const POST = route(async (request) => {
   const pack = packagingLine(resolved)
   if (pack) resolved.push(pack)
   const subtotal = resolved.reduce((n, r) => n + r.total, 0)
-  const PAY = { maribank: 'MariBank', pnb: 'PNB' }
+  const PAY = { maribank: 'MariBank', pnb: 'PNB', gotyme: 'GoTyme' }
   form.payChannel = PAY[form.payChannel] ?? form.payChannel
   const [settings] = await db.select('settings', 'id=eq.1&select=*').catch(() => [])
   const minDown = holiday ? holidayDownMin(lines, hItems, hs) : Number(settings?.downpayment_min) || DOWNPAYMENT_MIN
@@ -120,6 +123,7 @@ export const POST = route(async (request) => {
   if (!zone) throw new HttpError(400, 'Choose delivery or pick-up.')
   if (pickupOnly && zone.id !== PICKUP_ID) throw new HttpError(400, 'Your order has a pick-up-only package.')
   if (zone.id !== PICKUP_ID && !form.address) throw new HttpError(400, 'We need the delivery address.')
+  if (holiday && form.payChannel !== 'GoTyme') throw new HttpError(400, 'Holiday orders are paid by GoTyme only.')
   if (holiday && zone.id !== PICKUP_ID) throw new HttpError(400, 'Holiday orders are pick-up only. Book your own rider with Deliverthing if you need delivery.')
 
   // A customer whose phone can't upload may send the screenshot on Messenger instead.

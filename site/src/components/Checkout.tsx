@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowsOut, Check, CheckCircle, CopySimple, DownloadSimple, I
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { BUSINESS, ORDER_HOURS, PAYMENTS, PICKUP_ID, type PayChannel } from '../data/business'
+import { BUSINESS, HOLIDAY_PAYMENTS, ORDER_HOURS, PAYMENTS, PICKUP_ID, type PayChannel } from '../data/business'
 import { PACKAGING } from '../shared/pricing.js'
 import { asset } from '../lib/asset'
 import { useMenu } from '../lib/menu'
@@ -67,7 +67,12 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   const holidayDay = !holiday && menu.holiday.enabled && menu.holiday.dates.includes(form.eventDate)
   // The holiday page orders for one fixed date.
   useEffect(() => {
-    if (holiday && open) setForm((f) => (f.eventDate === holiday.date && f.zone === PICKUP_ID && !f.eventTime && !f.occasion ? f : { ...f, eventDate: holiday.date, zone: PICKUP_ID, eventTime: '', occasion: '' }))
+    if (holiday && open)
+      setForm((f) =>
+        f.eventDate === holiday.date && f.zone === PICKUP_ID && !f.eventTime && !f.occasion && f.payChannel === HOLIDAY_PAYMENTS[0].id
+          ? f
+          : { ...f, eventDate: holiday.date, zone: PICKUP_ID, eventTime: '', occasion: '', payChannel: HOLIDAY_PAYMENTS[0].id },
+      )
   }, [holiday, open])
   const [proof, setProof] = useState<{ dataUrl: string; name: string } | null>(null)
   const [proofBusy, setProofBusy] = useState(false)
@@ -84,7 +89,9 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   }
 
   const zone = ZONES.find((z) => z.id === form.zone)
-  const pay = PAYMENTS.find((p) => p.id === form.payChannel)
+  // Holiday orders are paid by GoTyme only.
+  const CHANNELS = holiday ? HOLIDAY_PAYMENTS : PAYMENTS
+  const pay = CHANNELS.find((p) => p.id === form.payChannel)
   const due = amountDue(subtotal, form, dp)
   const packFee = resolved.find((r) => r.line.kind === 'packaging')
 
@@ -100,7 +107,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
 
   const next = () => {
     const e = validateStep(step, form, !!proof || proofLater, hasPickupOnly, holiday ? [] : blocked, subtotal, dp)
-    if (step === 1 && holidayDay) e.eventDate = 'This date only takes Christmas menu orders.'
+    if (step === 1 && holidayDay) e.eventDate = menu.holiday.open.includes(form.eventDate) ? 'This date only takes Christmas menu orders.' : "Orders for this date aren't open yet."
     // Holiday orders don't ask for a time: Lenlyn confirms the pick-up time.
     if (holiday) delete e.eventTime
     setErrors(e)
@@ -232,7 +239,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                   ) : (
                     <Field label="Date needed" htmlFor="co-eventDate" error={errors.eventDate}>
                       <DateField id="co-eventDate" min={todayISO()} value={form.eventDate} invalid={!!errors.eventDate} onChange={(v) => set('eventDate', v)} />
-                      {holidayDay && (
+                      {holidayDay && menu.holiday.open.includes(form.eventDate) && (
                         <a href={asset('/holiday-season')} className="mt-1.5 block text-sm font-semibold text-leaf underline">
                           Open the Christmas & New Year menu
                         </a>
@@ -391,7 +398,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                     Send <span className="num">{peso(due)}</span> to one of these
                   </legend>
                   <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Payment channel">
-                    {PAYMENTS.map((p, i) => {
+                    {CHANNELS.map((p, i) => {
                       const on = form.payChannel === p.id
                       return (
                         <button

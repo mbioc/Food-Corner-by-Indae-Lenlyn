@@ -23,6 +23,7 @@ interface Pool {
   label: string
   slots: number
   sort: number
+  open: boolean
 }
 
 const DAY: Record<string, string> = { '12-24': "Christmas Eve · Dec 24", '12-31': "New Year's Eve · Dec 31" }
@@ -84,6 +85,16 @@ export function Holiday() {
     toast(done)
   }
 
+  // Open or close a whole holiday day for website orders (New Year opens after Christmas fills up).
+  const setDayOpen = async (d: string, open: boolean) => {
+    setBusy(true)
+    const { error } = await supabase.from('holiday_pools').update({ open }).eq('event_date', d)
+    setBusy(false)
+    if (error) return toast(`Couldn't save: ${error.message}`)
+    setPools((list) => list.map((x) => (x.event_date === d ? { ...x, open } : x)))
+    toast(`${dayName(d)} is ${open ? 'open for orders' : 'closed for now'}`)
+  }
+
   const saveSlots = async (p: Pool) => {
     const key = `${p.event_date}|${p.pool}`
     const n = Math.max(0, Math.round(Number(edits[key])))
@@ -135,6 +146,7 @@ export function Holiday() {
               className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${d === current ? 'bg-chili text-white' : 'bg-white ring-1 ring-inset ring-ink/12 hover:ring-chili/50'}`}
             >
               {dayName(d)}
+              {pools.some((p) => p.event_date === d && !p.open) && <span className={`rounded-full px-2 text-xs ${d === current ? 'bg-white/20' : 'bg-chili/10 text-chili'}`}>Closed</span>}
               <span className={`num rounded-full px-2 text-xs ${d === current ? 'bg-white/20' : 'bg-ink/6'}`}>
                 {taken}/{total}
               </span>
@@ -142,6 +154,16 @@ export function Holiday() {
           )
         })}
       </div>
+
+      {current && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[16px] bg-white p-4 ring-1 ring-inset ring-ink/8">
+          {owner && <Toggle checked={pools.some((p) => p.event_date === current && p.open)} label={`${dayName(current)} open for orders`} onChange={(v) => setDayOpen(current, v)} />}
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{pools.some((p) => p.event_date === current && p.open) ? `${dayName(current)} is open for website orders` : `${dayName(current)} is closed for now`}</p>
+            <p className="text-sm text-ink-soft">While a day is closed, it's hidden from the Christmas page and the website won't take orders for it. Walk-ins can still be added here.</p>
+          </div>
+        </div>
+      )}
 
       {current && (
         <section aria-label="Slots">

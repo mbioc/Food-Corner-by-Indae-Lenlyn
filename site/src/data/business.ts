@@ -61,6 +61,11 @@ export const PAYMENTS: PayChannel[] = [
   { id: 'pnb', bank: 'PNB', accountName: 'Juvilyn Cabaltera', accountNumber: '313710204807', qr: '/qr/pnb.png', color: '#1D3E8A' },
 ]
 
+// Christmas / New Year orders are paid by GoTyme only, so Lenlyn can trace them in one place.
+export const HOLIDAY_PAYMENTS: PayChannel[] = [
+  { id: 'gotyme', bank: 'GoTyme', accountName: 'Juvilyn Cabaltera', accountNumber: '011152158241', qr: '/qr/gotyme.png', color: '#00A6B4' },
+]
+
 // White tupperware containers instead of aluminum trays (the owner's packaging notice).
 export const TUPPERWARE = { fee: 150, per: 5 }
 

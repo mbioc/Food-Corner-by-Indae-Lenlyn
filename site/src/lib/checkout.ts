@@ -1,4 +1,4 @@
-import { BUSINESS, PAYMENTS, PICKUP_ID, SETTINGS, type Zone } from '../data/business'
+import { BUSINESS, HOLIDAY_PAYMENTS, PAYMENTS, PICKUP_ID, SETTINGS, type Zone } from '../data/business'
 import { feeLabel, peso, type Line, type ResolvedLine } from './order'
 
 export interface CheckoutForm {
@@ -119,7 +119,7 @@ export function formatTime(t: string) {
 /** Plain-text order used for Messenger, email and the owner's records. */
 export function orderText(orderId: string, lines: ResolvedLine[], subtotal: number, f: CheckoutForm, zones: Zone[], dp: Downpayment, balanceDue = 'due on pick-up or delivery') {
   const zone = zones.find((z) => z.id === f.zone)
-  const pay = PAYMENTS.find((p) => p.id === f.payChannel)
+  const pay = [...PAYMENTS, ...HOLIDAY_PAYMENTS].find((p) => p.id === f.payChannel)
   const out: string[] = []
   out.push(`FOOD CORNER ORDER ${orderId}`)
   out.push('')

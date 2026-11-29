@@ -70,7 +70,8 @@ function HolidayPage() {
   const { data, error, reload } = useHoliday()
   const menu = useMenu()
   const { lines, add } = useOrder()
-  const dates = useMemo(() => [...new Set((data?.pools ?? []).map((p) => p.event_date))].filter((d) => d >= todayISO()), [data])
+  // Only the days Lenlyn has opened (New Year opens later).
+  const dates = useMemo(() => [...new Set((data?.pools ?? []).filter((p) => p.open !== false).map((p) => p.event_date))].filter((d) => d >= todayISO()), [data])
   const [picked, setPicked] = useState<string | null>(null)
   const date = picked && dates.includes(picked) ? picked : dates[0]
   const [tableOpen, setTableOpen] = useState(false)
@@ -106,7 +107,7 @@ function HolidayPage() {
           </h1>
           <p className="mt-4 max-w-xl text-lg text-white/85">Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.</p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-chili px-4 py-1.5 text-sm font-bold text-white shadow-[0_8px_24px_-10px_rgba(200,50,31,.9)]">
-            <Gift size={16} weight="fill" /> Limited slots for Dec 24 and Dec 31
+            <Gift size={16} weight="fill" /> Limited slots for {dates.map((d) => dayInfo(d).short).join(' and ')}
           </p>
         </div>
 
@@ -182,9 +183,15 @@ function HolidayPage() {
             <span className="text-sm">
               <b className="block">Down payment</b>
               {canDown ? (
-                <>
-                  At least <span className="num font-semibold">{peso(data.settings.downpayment_min)}</span>, or <span className="num font-semibold">{peso(data.settings.downpayment_min_bilao)}</span> for bilao orders.
-                </>
+                data.settings.downpayment_min === data.settings.downpayment_min_bilao ? (
+                  <>
+                    At least <span className="num font-semibold">{peso(data.settings.downpayment_min)}</span> for any order. Pay by <b>GoTyme</b>.
+                  </>
+                ) : (
+                  <>
+                    At least <span className="num font-semibold">{peso(data.settings.downpayment_min)}</span>, or <span className="num font-semibold">{peso(data.settings.downpayment_min_bilao)}</span> for bilao orders. Pay by <b>GoTyme</b>.
+                  </>
+                )
               ) : (
                 'Holiday orders are now paid in full.'
               )}

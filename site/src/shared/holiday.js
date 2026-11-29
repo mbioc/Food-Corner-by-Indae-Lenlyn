@@ -2,7 +2,7 @@
 
 /**
  * @typedef {{ pool: string, kind: string, ref_id: string | null }} HolidayItem
- * @typedef {{ event_date: string, pool: string, label: string, slots: number, used: number, sort: number }} HolidayPool
+ * @typedef {{ event_date: string, pool: string, label: string, slots: number, used: number, sort: number, open?: boolean }} HolidayPool
  */
 
 // Down payments for these pools may be the smaller bilao minimum.

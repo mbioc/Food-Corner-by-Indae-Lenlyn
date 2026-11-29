@@ -13,12 +13,12 @@ export interface Menu {
   blocked: string[] // YYYY-MM-DD days Lenlyn is fully booked
   downpayment: { enabled: boolean; min: number }
   holidayPackages: Package[] // Christmas / New Year only
-  holiday: { enabled: boolean; dates: string[] } // dates that take holiday orders only
+  holiday: { enabled: boolean; dates: string[]; open: string[] } // holiday-only dates, and which of them are taking orders
   live: boolean // true once loaded from the database
 }
 
 /** The menu that shipped with the site: shown instantly, and used if the database can't be reached. */
-const STATIC_MENU: Menu = { trays: TRAYS, packages: PACKAGES, whole: WHOLE_LECHON, belly: LECHON_BELLY, inyuha: LECHON_INYUHA, zones: ZONES, blocked: [], downpayment: { enabled: SETTINGS.allowDownpayment, min: SETTINGS.downpaymentMin }, holidayPackages: [], holiday: { enabled: false, dates: [] }, live: false }
+const STATIC_MENU: Menu = { trays: TRAYS, packages: PACKAGES, whole: WHOLE_LECHON, belly: LECHON_BELLY, inyuha: LECHON_INYUHA, zones: ZONES, blocked: [], downpayment: { enabled: SETTINGS.allowDownpayment, min: SETTINGS.downpaymentMin }, holidayPackages: [], holiday: { enabled: false, dates: [], open: [] }, live: false }
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const SB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -43,7 +43,7 @@ export async function fetchMenu(): Promise<Menu> {
     rest<any[]>(`blocked_dates?select=day&day=gte.${today}`),
     rest<any[]>('settings?select=*&id=eq.1').catch(() => []),
     rest<any[]>('holiday_settings?select=enabled').catch(() => []),
-    rest<any[]>('holiday_pools?select=event_date').catch(() => []),
+    rest<any[]>('holiday_pools?select=event_date,open').catch(() => []),
   ])
   const opt = (o: any) => ({ ...o, img: imgUrl(o.img) })
   const mapPackage = (p: any): Package => ({
@@ -70,7 +70,11 @@ export async function fetchMenu(): Promise<Menu> {
     inyuha: lechon.filter((o) => o.kind === 'inyuha').map((o) => ({ id: o.id, label: o.label, kilos: Number(o.kilos), price: o.price })),
     packages: packages.filter((p) => !p.holiday).map(mapPackage),
     holidayPackages: packages.filter((p) => p.holiday).map(mapPackage),
-    holiday: { enabled: !!holidaySettings[0]?.enabled, dates: [...new Set(holidayPools.map((p) => p.event_date as string))] },
+    holiday: {
+      enabled: !!holidaySettings[0]?.enabled,
+      dates: [...new Set(holidayPools.map((p) => p.event_date as string))],
+      open: [...new Set(holidayPools.filter((p) => p.open !== false).map((p) => p.event_date as string))],
+    },
     zones: zones.map((z) => ({ id: z.id, label: z.label, detail: z.detail, feeMin: z.fee_min, feeMax: z.fee_max, quote: z.quote })),
     blocked: blocked.map((b) => b.day),
     downpayment: settings[0] ? { enabled: settings[0].allow_downpayment, min: Number(settings[0].downpayment_min) || SETTINGS.downpaymentMin } : { enabled: SETTINGS.allowDownpayment, min: SETTINGS.downpaymentMin },

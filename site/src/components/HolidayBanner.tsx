@@ -6,7 +6,7 @@ import { useMenu } from '../lib/menu'
 /** A strip above the header while Christmas / New Year orders are open. */
 export function HolidayBanner() {
   const { holiday } = useMenu()
-  const upcoming = holiday.dates.filter((d) => d >= todayISO()).sort()
+  const upcoming = holiday.open.filter((d) => d >= todayISO()).sort()
   if (!holiday.enabled || !upcoming.length) return null
   const label = upcoming.map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })).join(' & ')
   return (
