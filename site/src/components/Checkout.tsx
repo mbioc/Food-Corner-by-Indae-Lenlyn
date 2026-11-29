@@ -29,6 +29,9 @@ import { DateField, TimeField } from './DateTimeFields'
 import { Sheet } from './Sheet'
 import { Button, Field, inputClass } from './ui'
 
+// Holiday pick-ups happen late afternoon.
+const HOLIDAY_HOURS = { from: '16:00', to: '18:00' }
+
 // Leaflet only downloads when a customer picks delivery.
 const MapPin = lazy(() => import('./MapPin'))
 
@@ -69,9 +72,9 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   useEffect(() => {
     if (holiday && open)
       setForm((f) =>
-        f.eventDate === holiday.date && f.zone === PICKUP_ID && !f.eventTime && !f.occasion && f.payChannel === HOLIDAY_PAYMENTS[0].id
+        f.eventDate === holiday.date && f.zone === PICKUP_ID && !f.occasion && f.payChannel === HOLIDAY_PAYMENTS[0].id
           ? f
-          : { ...f, eventDate: holiday.date, zone: PICKUP_ID, eventTime: '', occasion: '', payChannel: HOLIDAY_PAYMENTS[0].id },
+          : { ...f, eventDate: holiday.date, zone: PICKUP_ID, occasion: '', payChannel: HOLIDAY_PAYMENTS[0].id, eventTime: f.eventTime >= HOLIDAY_HOURS.from && f.eventTime <= HOLIDAY_HOURS.to ? f.eventTime : '' },
       )
   }, [holiday, open])
   const [proof, setProof] = useState<{ dataUrl: string; name: string } | null>(null)
@@ -108,8 +111,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   const next = () => {
     const e = validateStep(step, form, !!proof || proofLater, hasPickupOnly, holiday ? [] : blocked, subtotal, dp)
     if (step === 1 && holidayDay) e.eventDate = menu.holiday.open.includes(form.eventDate) ? 'This date only takes Christmas menu orders.' : "Orders for this date aren't open yet."
-    // Holiday orders don't ask for a time: Lenlyn confirms the pick-up time.
-    if (holiday) delete e.eventTime
+    if (holiday && e.eventTime === undefined && form.eventTime && (form.eventTime < HOLIDAY_HOURS.from || form.eventTime > HOLIDAY_HOURS.to)) e.eventTime = 'Pick a pick-up time between 4:00 PM and 6:00 PM.'
     setErrors(e)
     if (Object.keys(e).length) {
       const first = Object.keys(e)[0]
@@ -229,12 +231,11 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
               <div className="grid gap-5">
                 <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
                   {holiday ? (
-                    <div className="sm:col-span-2">
+                    <div>
                       <p className="mb-2 text-sm font-semibold">Pick-up date</p>
                       <p className="num flex h-12 items-center rounded-[14px] bg-chili/10 px-4 font-semibold text-chili">
                         {formatDate(holiday.date)} · {holiday.label}
                       </p>
-                      <p className="mt-1.5 text-sm text-ink-soft">Lenlyn will message you to confirm your pick-up time.</p>
                     </div>
                   ) : (
                     <Field label="Date needed" htmlFor="co-eventDate" error={errors.eventDate}>
@@ -246,7 +247,11 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                       )}
                     </Field>
                   )}
-                  {!holiday && (
+                  {holiday ? (
+                    <Field label="Pick-up time" htmlFor="co-eventTime" error={errors.eventTime} hint="Between 4:00 PM and 6:00 PM.">
+                      <TimeField id="co-eventTime" value={form.eventTime} invalid={!!errors.eventTime} onChange={(v) => set('eventTime', v)} fromHour={16} toHour={18} />
+                    </Field>
+                  ) : (
                     <Field label="Time" htmlFor="co-eventTime" error={errors.eventTime} hint="Between 8:00 AM and 6:00 PM.">
                       <TimeField id="co-eventTime" value={form.eventTime} invalid={!!errors.eventTime} onChange={(v) => set('eventTime', v)} fromHour={ORDER_HOURS.from} toHour={ORDER_HOURS.to} />
                     </Field>

@@ -66,12 +66,10 @@ export const POST = route(async (request) => {
   if (hSlots.some((p) => p.event_date === form.eventDate && p.open === false))
     throw new HttpError(409, `Orders for ${new Date(`${form.eventDate}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} aren't open yet. Please check back soon.`)
   const holiday = hSlots.some((p) => p.event_date === form.eventDate)
-  // Holiday orders don't ask for a time: Lenlyn confirms the pick-up time.
-  if (holiday) form.eventTime = null
-  else {
-    if (!/^\d{2}:\d{2}$/.test(form.eventTime)) throw new HttpError(400, 'Pick a date and time.')
-    if (form.eventTime < '08:00' || form.eventTime > '18:00') throw new HttpError(400, 'Pick a time between 8:00 AM and 6:00 PM.')
-  }
+  // Holiday pick-ups are 4:00 to 6:00 PM; other days 8:00 AM to 6:00 PM.
+  const [from, to] = holiday ? ['16:00', '18:00'] : ['08:00', '18:00']
+  if (!/^\d{2}:\d{2}$/.test(form.eventTime)) throw new HttpError(400, 'Pick a date and time.')
+  if (form.eventTime < from || form.eventTime > to) throw new HttpError(400, holiday ? 'Pick a pick-up time between 4:00 PM and 6:00 PM.' : 'Pick a time between 8:00 AM and 6:00 PM.')
   const hItems = holiday ? await db.select('holiday_items', 'select=*') : []
 
   if (!holiday) {
