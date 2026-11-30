@@ -6,7 +6,8 @@
   "outputDirectory": "site/dist",
   "rewrites": [
     { "source": "/admin/:path*", "destination": "/index.html" },
-    { "source": "/holiday-season", "destination": "/index.html" }
+    { "source": "/holiday-season", "destination": "/index.html" },
+    { "source": "/holiday-season/belly", "destination": "/index.html" }
   ],
   "redirects": [
     { "source": "/christmas", "destination": "/holiday-season", "permanent": false },

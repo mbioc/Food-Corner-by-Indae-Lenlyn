@@ -16,11 +16,12 @@ import { dayInfo, useHoliday, type HolidayData } from './data'
 import { Bauble, ChristmasSky, Garland, Parol, SnowyVillage } from './Decor'
 
 /** Christmas Eve and New Year's Eve ordering. Its table is kept apart from the regular menu's. */
-export default function HolidayApp() {
+/** `belly` is Lenlyn's separate Lechon Belly link (/holiday-season/belly): the same page with only the belly. */
+export default function HolidayApp({ belly = false }: { belly?: boolean }) {
   return (
     <MenuProvider>
       <OrderProvider storageKey="fc-holiday-v1">
-        <HolidayPage />
+        <HolidayPage belly={belly} />
       </OrderProvider>
     </MenuProvider>
   )
@@ -66,7 +67,7 @@ function SlotMeter({ left, slots, inCart }: { left: number; slots: number; inCar
   )
 }
 
-function HolidayPage() {
+function HolidayPage({ belly }: { belly: boolean }) {
   const { data, error, reload } = useHoliday()
   const menu = useMenu()
   const { lines, add } = useOrder()
@@ -103,9 +104,21 @@ function HolidayPage() {
             <span className="whitespace-nowrap">Maayong Pasko ug</span> <span className="whitespace-nowrap">Malipayong Bag-ong Tuig</span>
           </p>
           <h1 className="display mt-2 text-[2.5rem] font-extrabold leading-[1.02] text-white md:text-6xl">
-            {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
+            {belly ? (
+              <>
+                <span className="text-sun">Lechon Belly</span> for your Noche Buena and Media Noche
+              </>
+            ) : (
+              <>
+                {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
+              </>
+            )}
           </h1>
-          <p className="mt-4 max-w-xl text-lg text-white/85">Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.</p>
+          <p className="mt-4 max-w-xl text-lg text-white/85">
+            {belly
+              ? 'Crispy skin, juicy inside, roasted by Lenlyn in Tabgas. Pick 3, 4, 5 or 6 kg, for pick-up at our kitchen. Slots are limited, so book early.'
+              : 'Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.'}
+          </p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-chili px-4 py-1.5 text-sm font-bold text-white shadow-[0_8px_24px_-10px_rgba(200,50,31,.9)]">
             <Gift size={16} weight="fill" /> Limited slots for {dates.map((d) => dayInfo(d).short).join(' and ')}
           </p>
@@ -233,7 +246,7 @@ function HolidayPage() {
           </h2>
         </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CARDS.map((c) => {
+          {CARDS.filter((c) => !belly || c.kind === 'belly').map((c) => {
             const pool = poolFor(c.pool)
             if (!pool) return null
             const pkg = c.packageId ? [...menu.packages, ...menu.holidayPackages].find((p) => p.id === c.packageId) : undefined
@@ -260,10 +273,22 @@ function HolidayPage() {
             <span className="whitespace-nowrap">Maayong Pasko ug</span> <span className="whitespace-nowrap">Malipayong Bag-ong Tuig</span>
           </p>
           <p className="mt-2 text-sm text-white/75">
-            From Lenlyn and the Food Corner kitchen in Tabgas, Albuera. Want something from the regular menu on another day?{' '}
-            <a href={asset('/')} className="font-semibold text-sun underline">
-              See the full menu
-            </a>
+            From Lenlyn and the Food Corner kitchen in Tabgas, Albuera.{' '}
+            {belly ? (
+              <>
+                Want packages or a whole lechon too?{' '}
+                <a href={asset('/holiday-season')} className="font-semibold text-sun underline">
+                  See the full holiday menu
+                </a>
+              </>
+            ) : (
+              <>
+                Want something from the regular menu on another day?{' '}
+                <a href={asset('/')} className="font-semibold text-sun underline">
+                  See the full menu
+                </a>
+              </>
+            )}
           </p>
         </div>
         <SnowyVillage />
