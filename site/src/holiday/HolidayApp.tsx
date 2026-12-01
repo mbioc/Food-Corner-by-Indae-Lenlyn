@@ -39,9 +39,9 @@ interface Card {
 }
 
 const CARDS: Card[] = [
-  { pool: 'promo', kind: 'package', packageId: 'xmas-promo', title: 'Christmas Promo Menu', blurb: '3 kg lechon belly, Pork Menudo, Pork Humba, Spicy Chicken Buffalo and 30 pcs Pork Lumpia. White tupperware is only ₱100 more.', img: '/img/hero/lechon-belly.webp' },
+  { pool: 'promo', kind: 'package', packageId: 'xmas-promo', title: 'Christmas Promo Menu', blurb: '3 kg lechon belly with Pork Igado, Pork Humba and Chicken Afritada. White tupperware is only ₱100 more.', img: '/img/holiday/xmas-promo-real.webp' },
   { pool: 'belly', kind: 'belly', title: 'Lechon Belly', blurb: 'Crispy skin, juicy inside. Pick the size.', img: '/img/hero/lechon-belly.webp' },
-  { pool: 'lechon', kind: 'package', packageId: 'xmas-lechon', title: 'Christmas Eve Lechon Package', blurb: 'Whole lechon with Pork Ribs Caldereta, Pork Humba, Lumpia (100 pcs), Fried Chicken and Bam-i. White tupperware is only ₱100 more.', img: '/img/holiday/xmas-lechon.webp', shared: 'Shares its slots with Whole Lechon' },
+  { pool: 'lechon', kind: 'package', packageId: 'xmas-lechon', title: 'Christmas Eve Lechon Package', blurb: 'Whole lechon with Pork Ribs Caldereta, Pork Humba, Lumpia (100 pcs), Fried Chicken and Bam-i. White tupperware is ₱150 more.', img: '/img/holiday/xmas-lechon.webp', shared: 'Shares its slots with Whole Lechon' },
   { pool: 'lechon', kind: 'whole', title: 'Whole Lechon', blurb: 'Priced by live weight. No paluto sa laman-loob for holiday orders.', img: '/img/hero/lechon-spit.webp', shared: 'Shares its slots with the Lechon Package' },
   { pool: 'belly-bilao', kind: 'package', packageId: 'bilao-belly', title: '3 Bilao with Lechon Belly', blurb: 'Spaghetti or Bam-i, Fried Chicken or Buffalo, Lumpia, plus 3 kg belly. Good for 17.', img: '/img/hero/bilao-spaghetti.webp' },
   { pool: 'bilao', kind: 'package', packageId: 'three-bilao', title: '3 Bilao, large', blurb: 'Spaghetti or Bam-i, Fried Chicken or Buffalo, and 50 pcs Lumpia. Good for 15 to 17.', img: '/img/hero/bilao-lumpia.webp' },
@@ -381,16 +381,7 @@ function HolidayCard({
   return (
     <article className={`group relative flex flex-col overflow-hidden rounded-[24px] bg-ground text-ink shadow-[0_24px_48px_-26px_rgba(0,0,0,.7)] ring-2 ring-sun/25 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-24px_rgba(250,224,44,.35)] ${full && !inCart ? 'opacity-70' : ''}`}>
       <div ref={imgRef} className="relative aspect-[16/10] overflow-hidden">
-        {card.packageId === 'xmas-promo' && pkg ? (
-          // The promo is five dishes: show them together.
-          <div className="grid size-full grid-cols-3 grid-rows-2 gap-1 bg-chili/80 p-1">
-            {pkg.fixed.slice(0, 5).map((f, i) => (
-              <img key={f.name} src={f.img} alt="" className={`size-full rounded-[10px] object-cover ${i === 0 ? 'col-span-2' : ''}`} loading="lazy" />
-            ))}
-          </div>
-        ) : (
-          <img src={asset(card.img)} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" />
-        )}
+        <img src={asset(card.img)} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-chili px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-md">
           <Gift size={13} weight="fill" /> Holiday
         </span>

@@ -353,7 +353,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                     </span>
                     <span className="text-ink-soft">
                       {holiday
-                        ? `Holiday promo: only ${peso(100)} per package. It's already in your total.`
+                        ? `Holiday price: ${packFee.detail.join(' · ')}. It's already in your total.`
                         : `All orders come in white tupperware, ${peso(PACKAGING.fee)} for every ${PACKAGING.per} dishes. It's already in your total.`}
                     </span>
                   </p>
