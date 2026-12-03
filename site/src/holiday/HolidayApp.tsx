@@ -117,7 +117,7 @@ function HolidayPage({ belly }: { belly: boolean }) {
           <p className="mt-4 max-w-xl text-lg text-white/85">
             {belly
               ? 'Crispy skin, juicy inside, roasted by Lenlyn in Tabgas. Pick 3, 4, 5 or 6 kg, for pick-up at our kitchen. Slots are limited, so book early.'
-              : 'Whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.'}
+              : 'Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.'}
           </p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-chili px-4 py-1.5 text-sm font-bold text-white shadow-[0_8px_24px_-10px_rgba(200,50,31,.9)]">
             <Gift size={16} weight="fill" /> Limited slots for {dates.map((d) => dayInfo(d).short).join(' and ')}
@@ -260,7 +260,7 @@ function HolidayPage({ belly }: { belly: boolean }) {
                 onAddPackage={() => {}}
               />
             ))}
-          {CARDS.filter((c) => !belly && c.kind !== 'belly').map((c) => {
+          {CARDS.filter(() => !belly).map((c) => {
             const pool = poolFor(c.pool)
             if (!pool) return null
             const pkg = c.packageId ? [...menu.packages, ...menu.holidayPackages].find((p) => p.id === c.packageId) : undefined
