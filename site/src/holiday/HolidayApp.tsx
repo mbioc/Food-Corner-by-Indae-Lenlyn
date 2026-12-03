@@ -16,12 +16,11 @@ import { dayInfo, useHoliday, type HolidayData } from './data'
 import { Bauble, ChristmasSky, Garland, Parol, SnowyVillage } from './Decor'
 
 /** Christmas Eve and New Year's Eve ordering. Its table is kept apart from the regular menu's. */
-/** `belly` is Lenlyn's separate Lechon Belly link (/holiday-season/belly): the same page with only the belly. */
-export default function HolidayApp({ belly = false }: { belly?: boolean }) {
+export default function HolidayApp() {
   return (
     <MenuProvider>
       <OrderProvider storageKey="fc-holiday-v1">
-        <HolidayPage belly={belly} />
+        <HolidayPage />
       </OrderProvider>
     </MenuProvider>
   )
@@ -67,7 +66,7 @@ function SlotMeter({ left, slots, inCart }: { left: number; slots: number; inCar
   )
 }
 
-function HolidayPage({ belly }: { belly: boolean }) {
+function HolidayPage() {
   const { data, error, reload } = useHoliday()
   const menu = useMenu()
   const { lines, add } = useOrder()
@@ -104,20 +103,10 @@ function HolidayPage({ belly }: { belly: boolean }) {
             <span className="whitespace-nowrap">Maayong Pasko ug</span> <span className="whitespace-nowrap">Malipayong Bag-ong Tuig</span>
           </p>
           <h1 className="display mt-2 text-[2.5rem] font-extrabold leading-[1.02] text-white md:text-6xl">
-            {belly ? (
-              <>
-                <span className="text-sun">Lechon Belly</span> for your Noche Buena and Media Noche
-              </>
-            ) : (
-              <>
-                {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
-              </>
-            )}
+            {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
           </h1>
           <p className="mt-4 max-w-xl text-lg text-white/85">
-            {belly
-              ? 'Crispy skin, juicy inside, roasted by Lenlyn in Tabgas. Pick 3, 4, 5 or 6 kg, for pick-up at our kitchen. Slots are limited, so book early.'
-              : 'Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.'}
+            Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.
           </p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-chili px-4 py-1.5 text-sm font-bold text-white shadow-[0_8px_24px_-10px_rgba(200,50,31,.9)]">
             <Gift size={16} weight="fill" /> Limited slots for {dates.map((d) => dayInfo(d).short).join(' and ')}
@@ -133,7 +122,7 @@ function HolidayPage({ belly }: { belly: boolean }) {
             </div>
           </div>
           <div className="pasko-float absolute bottom-0 left-6 w-[78%] overflow-hidden rounded-[22px] bg-ground p-2 shadow-[0_24px_50px_-20px_rgba(0,0,0,.7)] ring-4 ring-sun/40" style={{ animationDuration: '7s' }}>
-            <img src={asset(belly ? '/img/hero/lechon-belly.webp' : '/img/holiday/xmas-lechon.webp')} alt="" className="aspect-[16/10] w-full rounded-[16px] object-cover" />
+            <img src={asset('/img/holiday/xmas-lechon.webp')} alt="" className="aspect-[16/10] w-full rounded-[16px] object-cover" />
             <span className="absolute inset-y-0 left-1/2 w-4 -translate-x-1/2 bg-chili/90" />
             <span className="absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 bg-chili/90" />
             <span className="absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[8px] bg-chili ring-4 ring-chili/40" />
@@ -245,22 +234,8 @@ function HolidayPage({ belly }: { belly: boolean }) {
             {info.long} menu <span className="text-sun">· {info.short}</span>
           </h2>
         </div>
-        <div className={`mt-6 grid gap-5 ${belly ? 'grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
-          {belly &&
-            poolFor('belly') &&
-            menu.belly.map((o) => (
-              <HolidayCard
-                key={o.id}
-                card={{ ...CARDS.find((c) => c.kind === 'belly')!, title: 'Lechon Belly', blurb: `${o.label} of crispy, juicy lechon belly. All sizes share the same slots.` }}
-                sizeId={o.id}
-                left={leftFor('belly')}
-                slots={poolFor('belly')!.slots}
-                inCart={need.belly ?? 0}
-                onBuild={setBuilding}
-                onAddPackage={() => {}}
-              />
-            ))}
-          {CARDS.filter(() => !belly).map((c) => {
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {CARDS.map((c) => {
             const pool = poolFor(c.pool)
             if (!pool) return null
             const pkg = c.packageId ? [...menu.packages, ...menu.holidayPackages].find((p) => p.id === c.packageId) : undefined
@@ -288,21 +263,10 @@ function HolidayPage({ belly }: { belly: boolean }) {
           </p>
           <p className="mt-2 text-sm text-white/75">
             From Lenlyn and the Food Corner kitchen in Tabgas, Albuera.{' '}
-            {belly ? (
-              <>
-                Want packages or a whole lechon too?{' '}
-                <a href={asset('/holiday-season')} className="font-semibold text-sun underline">
-                  See the full holiday menu
-                </a>
-              </>
-            ) : (
-              <>
-                Want something from the regular menu on another day?{' '}
-                <a href={asset('/')} className="font-semibold text-sun underline">
-                  See the full menu
-                </a>
-              </>
-            )}
+            Want something from the regular menu on another day?{' '}
+            <a href={asset('/')} className="font-semibold text-sun underline">
+              See the full menu
+            </a>
           </p>
         </div>
         <SnowyVillage />
@@ -349,10 +313,8 @@ function HolidayCard({
   inCart,
   onBuild,
   onAddPackage,
-  sizeId,
 }: {
   card: Card
-  sizeId?: string // one fixed size, no size picker (the belly link shows a card per size)
   pkg?: Package
   left: number
   slots: number
@@ -363,8 +325,7 @@ function HolidayCard({
   const menu = useMenu()
   const { add } = useOrder()
   const imgRef = useRef<HTMLDivElement>(null)
-  const allOptions = card.kind === 'belly' ? menu.belly : card.kind === 'whole' ? menu.whole : []
-  const options = sizeId ? allOptions.filter((o) => o.id === sizeId) : allOptions
+  const options = card.kind === 'belly' ? menu.belly : card.kind === 'whole' ? menu.whole : []
   const [size, setSize] = useState(options[0]?.id ?? '')
   const opt = options.find((o) => o.id === size) ?? options[0]
   const full = left <= 0
@@ -388,18 +349,17 @@ function HolidayCard({
         <span className="absolute -right-1 -top-1 drop-shadow-md" aria-hidden>
           <Bow />
         </span>
-        {sizeId && opt && <span className="num display absolute bottom-3 left-3 rounded-full bg-sun px-4 py-1 text-2xl font-extrabold text-ink shadow-[0_6px_18px_-6px_rgba(0,0,0,.6)]">{opt.label}</span>}
         {full && !inCart && <span className="absolute inset-0 grid place-items-center bg-ink/55 font-display text-2xl font-extrabold text-white">Fully booked</span>}
       </div>
-      <div className={`flex flex-1 flex-col ${sizeId ? 'p-3 sm:p-5' : 'p-5'}`}>
-        <div className={sizeId ? 'flex flex-col items-start gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3' : 'flex items-start justify-between gap-3'}>
-          <h3 className={`display font-extrabold leading-tight ${sizeId ? 'text-lg sm:text-xl' : 'text-xl'}`}>{card.title}</h3>
-          <p className={`num display shrink-0 rounded-[10px] bg-chili px-2.5 py-1 font-extrabold text-white shadow-[0_6px_16px_-8px_rgba(200,50,31,.9)] ${sizeId ? 'text-lg sm:text-xl' : 'text-xl'}`}>{peso(price)}</p>
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="display text-xl font-extrabold leading-tight">{card.title}</h3>
+          <p className="num display shrink-0 rounded-[10px] bg-chili px-2.5 py-1 text-xl font-extrabold text-white shadow-[0_6px_16px_-8px_rgba(200,50,31,.9)]">{peso(price)}</p>
         </div>
-        <p className={`mt-1.5 text-sm text-ink-soft ${sizeId ? 'hidden sm:block' : ''}`}>{card.blurb}</p>
+        <p className="mt-1.5 text-sm text-ink-soft">{card.blurb}</p>
         {card.shared && <p className="mt-1 text-xs font-semibold text-ink-soft">{card.shared}</p>}
 
-        {options.length > 1 && (
+        {options.length > 0 && (
           <div className="mt-4 grid grid-cols-4 gap-2" role="radiogroup" aria-label={`${card.title} size`}>
             {options.map((o) => {
               const on = o.id === opt?.id

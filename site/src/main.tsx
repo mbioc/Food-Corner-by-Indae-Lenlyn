@@ -9,8 +9,7 @@ const AdminApp = lazy(() => import('./admin/AdminApp.tsx'))
 const HolidayApp = lazy(() => import('./holiday/HolidayApp.tsx'))
 const path = window.location.pathname.replace(import.meta.env.BASE_URL, '/')
 const isAdmin = path.startsWith('/admin')
-const isHoliday = /^\/(holiday-season|christmas|pasko)(\/belly)?\/?$/i.test(path)
-const isBelly = /\/belly\/?$/i.test(path)
+const isHoliday = /^\/(holiday-season|christmas|pasko)\/?$/i.test(path)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -20,7 +19,7 @@ createRoot(document.getElementById('root')!).render(
       </Suspense>
     ) : isHoliday ? (
       <Suspense fallback={<div className="pasko min-h-dvh" />}>
-        <HolidayApp belly={isBelly} />
+        <HolidayApp />
       </Suspense>
     ) : (
       <App />
