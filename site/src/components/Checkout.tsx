@@ -67,7 +67,8 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   const [form, setForm] = useState<CheckoutForm>(EMPTY_FORM)
   const [errors, setErrors] = useState<Errors>({})
   // Dec 24 / Dec 31 only take holiday-menu orders, which go through the Christmas page.
-  const holidayDay = !holiday && menu.holiday.enabled && menu.holiday.dates.includes(form.eventDate)
+  // Regular orders are fine on Dec 24 / Dec 31; just point to the holiday menu as well.
+  const holidayDay = !holiday && menu.holiday.enabled && menu.holiday.open.includes(form.eventDate)
   // The holiday page orders for one fixed date.
   useEffect(() => {
     if (holiday && open)
@@ -110,7 +111,6 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
 
   const next = () => {
     const e = validateStep(step, form, !!proof || proofLater, hasPickupOnly, holiday ? [] : blocked, subtotal, dp)
-    if (step === 1 && holidayDay) e.eventDate = menu.holiday.open.includes(form.eventDate) ? 'This date only takes Christmas menu orders.' : "Orders for this date aren't open yet."
     if (holiday && e.eventTime === undefined && form.eventTime && (form.eventTime < HOLIDAY_HOURS.from || form.eventTime > HOLIDAY_HOURS.to)) e.eventTime = 'Pick a pick-up time between 4:00 PM and 6:00 PM.'
     setErrors(e)
     if (Object.keys(e).length) {
@@ -127,7 +127,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   const send = async () => {
     if (!proof && !proofLater) return
     setSending(true)
-    const res = await submitOrder({ lines, form, proof, proofLater: !proof && proofLater })
+    const res = await submitOrder({ lines, form, proof, proofLater: !proof && proofLater, holiday: !!holiday })
     setSending(false)
     if (res.rejected) {
       // The server rejected the order (sold out, fully booked…): keep the table so the customer can fix it.
@@ -240,9 +240,9 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                   ) : (
                     <Field label="Date needed" htmlFor="co-eventDate" error={errors.eventDate}>
                       <DateField id="co-eventDate" min={todayISO()} value={form.eventDate} invalid={!!errors.eventDate} onChange={(v) => set('eventDate', v)} />
-                      {holidayDay && menu.holiday.open.includes(form.eventDate) && (
+                      {holidayDay && (
                         <a href={asset('/holiday-season')} className="mt-1.5 block text-sm font-semibold text-leaf underline">
-                          Open the Christmas & New Year menu
+                          Holiday specials for this day are on our Christmas menu
                         </a>
                       )}
                     </Field>

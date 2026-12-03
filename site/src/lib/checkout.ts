@@ -252,7 +252,7 @@ export interface SubmitResult {
   error?: string
 }
 
-export async function submitOrder(payload: { lines: Line[]; form: CheckoutForm; proof: { dataUrl: string; name: string } | null; proofLater?: boolean }): Promise<SubmitResult> {
+export async function submitOrder(payload: { lines: Line[]; form: CheckoutForm; proof: { dataUrl: string; name: string } | null; proofLater?: boolean; holiday?: boolean }): Promise<SubmitResult> {
   try {
     const res = await fetch(SETTINGS.orderEndpoint, {
       method: 'POST',

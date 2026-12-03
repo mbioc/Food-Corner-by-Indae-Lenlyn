@@ -135,7 +135,7 @@ export function WalkInSheet({ open, onClose, onSaved, holiday }: { open: boolean
     setBusy(true)
     try {
       const r = await adminApi<{ order: Order }>('walk-in', {
-        body: { lines, form: { name, mobile, email, fbName, eventDate, eventTime, zone, address, notes, payMethod }, deliveryFee, amountPaid: paidNumber },
+        body: { lines, form: { name, mobile, email, fbName, eventDate, eventTime, zone, address, notes, payMethod }, deliveryFee, amountPaid: paidNumber, holiday: !!holiday },
       })
       toast(`Walk-in order ${r.order.id} saved`)
       onSaved(r.order)

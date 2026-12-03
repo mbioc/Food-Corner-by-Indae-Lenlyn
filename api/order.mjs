@@ -2,7 +2,7 @@
 // Prices are recomputed from the database, never trusted from the browser.
 
 import { choiceError, DOWNPAYMENT_MIN, packagingLine, PICKUP_ID, peso, resolveLine, zoneFeeLabel } from '../site/src/shared/pricing.js'
-import { holidayDownMin, offMenuLines, slotsNeeded } from '../site/src/shared/holiday.js'
+import { holidayDownMin, slotsNeeded } from '../site/src/shared/holiday.js'
 import { esc, page, sendEmail } from '../server/email.mjs'
 import { loadMenu } from '../server/menu.mjs'
 import { db, HttpError, route, storage } from '../server/supabase.mjs'
@@ -59,18 +59,20 @@ export const POST = route(async (request) => {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) // Asia/Manila
   if (form.eventDate < today) throw new HttpError(400, 'That date has passed.')
 
-  // Christmas Eve / New Year's Eve: only the holiday menu, limited slots, holiday payment rules.
+  // Christmas Eve / New Year's Eve. Regular orders are welcome on those days too; orders from the
+  // holiday page (`holiday: true`) follow the holiday rules, and holiday items use up slots either way.
   const [hs] = await db.select('holiday_settings', 'id=eq.1&select=*').catch(() => [])
   const hSlots = hs?.enabled ? await db.rpc('holiday_slots').catch(() => []) : []
+  const holidayDate = hSlots.some((p) => p.event_date === form.eventDate)
+  const holiday = holidayDate && data?.holiday === true
   // A holiday day Lenlyn hasn't opened yet (New Year opens after Christmas fills up).
-  if (hSlots.some((p) => p.event_date === form.eventDate && p.open === false))
+  if (holiday && hSlots.some((p) => p.event_date === form.eventDate && p.open === false))
     throw new HttpError(409, `Orders for ${new Date(`${form.eventDate}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} aren't open yet. Please check back soon.`)
-  const holiday = hSlots.some((p) => p.event_date === form.eventDate)
   // Holiday pick-ups are 4:00 to 6:00 PM; other days 8:00 AM to 6:00 PM.
   const [from, to] = holiday ? ['16:00', '18:00'] : ['08:00', '18:00']
   if (!/^\d{2}:\d{2}$/.test(form.eventTime)) throw new HttpError(400, 'Pick a date and time.')
   if (form.eventTime < from || form.eventTime > to) throw new HttpError(400, holiday ? 'Pick a pick-up time between 4:00 PM and 6:00 PM.' : 'Pick a time between 8:00 AM and 6:00 PM.')
-  const hItems = holiday ? await db.select('holiday_items', 'select=*') : []
+  const hItems = holidayDate ? await db.select('holiday_items', 'select=*') : []
 
   if (!holiday) {
     const [blocked] = await db.select('blocked_dates', `day=eq.${form.eventDate}&select=day`)
@@ -86,13 +88,12 @@ export const POST = route(async (request) => {
     if (err) throw new HttpError(409, err)
     const r = resolveLine(l, menu)
     if (!r) throw new HttpError(409, 'Something on your table is no longer available. Please review your order.')
-    if (l.kind === 'package' && !holiday && menu.packages.find((p) => p.id === l.refId)?.holiday)
+    if (l.kind === 'package' && !holidayDate && menu.packages.find((p) => p.id === l.refId)?.holiday)
       throw new HttpError(409, `${r.title} is only for Christmas Eve and New Year's Eve. Order it on the Christmas page.`)
     resolved.push(r)
   }
   const dayLabel = new Date(`${form.eventDate}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })
-  if (holiday) {
-    if (offMenuLines(lines, hItems).length) throw new HttpError(409, `On ${dayLabel} we only cook the holiday menu. Please order on the Christmas page.`)
+  if (holidayDate) {
     for (const [pool, need] of Object.entries(slotsNeeded(lines, hItems))) {
       const p = hSlots.find((x) => x.event_date === form.eventDate && x.pool === pool)
       const left = p ? Math.max(0, p.slots - p.used) : 0

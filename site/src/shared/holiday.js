@@ -29,11 +29,6 @@ export function slotsNeeded(lines, items) {
   return need
 }
 
-/** Lines that aren't allowed on a holiday date: anything off the holiday menu (no paluto on holidays). */
-export function offMenuLines(lines, items) {
-  return lines.filter((l) => !poolOf(l, items) && l.kind !== 'packaging' && !(l.kind === 'extra' && l.refId === 'tupperware'))
-}
-
 /** Smallest down payment for a holiday order: the bilao minimum when every slot item is a bilao. */
 export function holidayDownMin(lines, items, settings) {
   const pools = lines.map((l) => poolOf(l, items)).filter(Boolean)
