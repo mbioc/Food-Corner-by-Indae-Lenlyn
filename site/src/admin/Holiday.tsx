@@ -41,6 +41,10 @@ export function Holiday() {
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [walkIn, setWalkIn] = useState(false)
+  // Order list filters: which item, which payment state, and a search.
+  const [itemFilter, setItemFilter] = useState<string>('all') // a pool id, 'regular', or 'all'
+  const [payFilter, setPayFilter] = useState<'all' | 'balance' | 'check' | 'paid'>('all')
+  const [q, setQ] = useState('')
 
   const load = async () => {
     const [s, p, i] = await Promise.all([
@@ -74,6 +78,39 @@ export function Holiday() {
 
   const dayOrders = useMemo(() => orders.filter((o) => o.event_date === current).sort((a, b) => (a.event_time ?? '99').localeCompare(b.event_time ?? '99') || a.created_at.localeCompare(b.created_at)), [orders, current])
   const open = orders.find((o) => o.id === openId) ?? null
+
+  // Which holiday item each order line is (null for regular-menu lines).
+  const poolsOf = (o: (typeof orders)[number]) => new Set(o.items.map((it) => poolOf(it, items)).filter(Boolean) as string[])
+  const balanceOf = (o: (typeof orders)[number]) => (o.balance_paid_at ? 0 : Math.max(0, o.subtotal - o.amount_paid))
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    return dayOrders.filter((o) => {
+      const ps = poolsOf(o)
+      if (itemFilter === 'regular' ? ps.size > 0 : itemFilter !== 'all' && !ps.has(itemFilter)) return false
+      if (payFilter === 'balance' && !(o.status !== 'cancelled' && balanceOf(o) > 0)) return false
+      if (payFilter === 'check' && !(o.status !== 'cancelled' && o.payment_status !== 'verified')) return false
+      if (payFilter === 'paid' && !(o.status !== 'cancelled' && balanceOf(o) === 0)) return false
+      if (needle && ![o.customer_name, o.id, o.mobile, o.fb_name].some((v) => (v ?? '').toLowerCase().includes(needle))) return false
+      return true
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayOrders, itemFilter, payFilter, q, items])
+  // What the kitchen has to cook for the filtered orders, e.g. "Lechon Belly, 3 kg × 10".
+  const itemTotals = useMemo(() => {
+    const t = new Map<string, number>()
+    for (const o of filtered) {
+      if (o.status === 'cancelled') continue
+      for (const it of o.items) {
+        if (it.kind === 'packaging') continue
+        const pool = poolOf(it, items)
+        if (itemFilter === 'regular' ? pool : itemFilter !== 'all' && pool !== itemFilter) continue
+        t.set(it.title, (t.get(it.title) ?? 0) + (Number(it.qty) || 1))
+      }
+    }
+    return [...t.entries()].sort((a, b) => b[1] - a[1])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, itemFilter, items])
+  const countFor = (f: string) => dayOrders.filter((o) => o.status !== 'cancelled' && (f === 'all' ? true : f === 'regular' ? poolsOf(o).size === 0 : poolsOf(o).has(f))).length
 
   const saveSettings = async (patch: Partial<Settings>, done: string) => {
     if (!settings) return
@@ -128,7 +165,7 @@ export function Holiday() {
         {owner && <Toggle checked={settings.enabled} label="Christmas page open" onChange={(v) => saveSettings({ enabled: v }, v ? 'Christmas page is open' : 'Christmas page is closed')} />}
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{settings.enabled ? 'The Christmas page is open for orders' : 'The Christmas page is closed'}</p>
-          <p className="text-sm text-ink-soft">While it's open, Dec 24 and Dec 31 only take holiday-menu orders, and the main site shows a banner.</p>
+          <p className="text-sm text-ink-soft">While it's open, customers can order the holiday menu on the Christmas page, and the main site shows a banner.</p>
         </div>
       </div>
 
@@ -211,13 +248,57 @@ export function Holiday() {
         <h2 id="hol-orders-h" className="display text-xl font-extrabold">
           Orders for {current ? dayName(current) : '—'} <span className="num text-ink-soft">({dayOrders.filter((o) => o.status !== 'cancelled').length})</span>
         </h2>
-        {dayOrders.length === 0 ? (
+
+        {/* Filters */}
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Show orders with">
+          {[
+            { id: 'all', label: 'All orders' },
+            ...pools.filter((p) => p.event_date === current).map((p) => ({ id: p.pool, label: p.label })),
+            { id: 'regular', label: 'Regular menu' },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={itemFilter === f.id}
+              onClick={() => setItemFilter(f.id)}
+              className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${itemFilter === f.id ? 'bg-leaf text-white' : 'bg-white ring-1 ring-inset ring-ink/12 hover:ring-leaf/50'}`}
+            >
+              {f.label}
+              <span className={`num rounded-full px-1.5 text-xs ${itemFilter === f.id ? 'bg-white/20' : 'bg-ink/6'}`}>{countFor(f.id)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <select aria-label="Payment" value={payFilter} onChange={(e) => setPayFilter(e.target.value as typeof payFilter)} className={`${inputClass()} !h-10 !w-auto text-sm`}>
+            <option value="all">Any payment</option>
+            <option value="balance">Balance to collect</option>
+            <option value="check">Payment to check</option>
+            <option value="paid">Fully paid</option>
+          </select>
+          <input type="search" aria-label="Search orders" placeholder="Search name, mobile or order no." value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass()} !h-10 min-w-0 flex-1 text-sm sm:max-w-xs`} />
+          {(itemFilter !== 'all' || payFilter !== 'all' || q) && (
+            <button type="button" onClick={() => (setItemFilter('all'), setPayFilter('all'), setQ(''))} className="cursor-pointer text-sm font-semibold text-leaf underline">
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {itemTotals.length > 0 && (itemFilter !== 'all' || payFilter !== 'all' || q) && (
+          <div className="mt-3 rounded-[14px] bg-tag p-3 text-sm">
+            <p className="font-semibold">
+              To cook for these <span className="num">{filtered.filter((o) => o.status !== 'cancelled').length}</span> orders:
+            </p>
+            <p className="num mt-1 text-ink-soft">{itemTotals.map(([t, n]) => `${t} × ${n}`).join(' · ')}</p>
+          </div>
+        )}
+
+        {filtered.length === 0 ? (
           <div className="mt-3">
-            <Empty title="No orders for this day yet" />
+            <Empty title={dayOrders.length ? 'No orders match these filters' : 'No orders for this day yet'} />
           </div>
         ) : (
           <ul className="mt-3 grid gap-2">
-            {dayOrders.map((o) => {
+            {filtered.map((o) => {
               const balance = o.subtotal - o.amount_paid
               return (
                 <li key={o.id}>
@@ -231,7 +312,20 @@ export function Holiday() {
                       <p className="truncate font-semibold">
                         {o.customer_name} <span className="num font-normal text-ink-soft">· {o.id}</span>
                       </p>
-                      <p className="truncate text-sm text-ink-soft">{o.items.map((i) => `${i.qty}× ${i.title}`).join(', ')}</p>
+                      <p className="truncate text-sm text-ink-soft">
+                        {o.items
+                          .filter((i) => i.kind !== 'packaging')
+                          .map((i, k) => {
+                            const pool = poolOf(i, items)
+                            const hit = itemFilter !== 'all' && (itemFilter === 'regular' ? !pool : pool === itemFilter)
+                            return (
+                              <span key={k} className={hit ? 'font-bold text-chili' : ''}>
+                                {k > 0 && ', '}
+                                {i.qty}× {i.title}
+                              </span>
+                            )
+                          })}
+                      </p>
                     </div>
                     <p className="hidden items-center gap-1.5 truncate text-sm text-ink-soft md:flex">
                       {o.zone_id === 'pickup' ? <Storefront size={16} /> : <Truck size={16} />}
