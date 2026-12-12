@@ -88,8 +88,11 @@ export const POST = route(async (request) => {
     if (err) throw new HttpError(409, err)
     const r = resolveLine(l, menu)
     if (!r) throw new HttpError(409, 'Something on your table is no longer available. Please review your order.')
-    if (l.kind === 'package' && !holidayDate && menu.packages.find((p) => p.id === l.refId)?.holiday)
-      throw new HttpError(409, `${r.title} is only for Christmas Eve and New Year's Eve. Order it on the Christmas page.`)
+    const pkg = l.kind === 'package' ? menu.packages.find((p) => p.id === l.refId) : null
+    if (pkg?.holiday && !holidayDate) throw new HttpError(409, `${r.title} is only for Christmas Eve and New Year's Eve. Order it on the Christmas page.`)
+    // Some holiday packages are for one day only (Christmas Promo on Dec 24, New Year Promo on Dec 31).
+    if (pkg?.holidayDays?.length && !pkg.holidayDays.includes(form.eventDate))
+      throw new HttpError(409, `${r.title} is only for ${pkg.holidayDays.map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })).join(' and ')}.`)
     resolved.push(r)
   }
   const dayLabel = new Date(`${form.eventDate}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })

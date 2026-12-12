@@ -15,12 +15,15 @@ import { holidayDownMin, slotsNeeded } from '../shared/holiday.js'
 import { dayInfo, useHoliday, type HolidayData } from './data'
 import { Bauble, ChristmasSky, Garland, Parol, SnowyVillage } from './Decor'
 
-/** Christmas Eve and New Year's Eve ordering. Its table is kept apart from the regular menu's. */
-export default function HolidayApp() {
+/**
+ * Christmas Eve and New Year's Eve ordering. Its table is kept apart from the regular menu's.
+ * `newYear` is the New Year link (/new-year): the same page with only Dec 31.
+ */
+export default function HolidayApp({ newYear = false }: { newYear?: boolean }) {
   return (
     <MenuProvider>
       <OrderProvider storageKey="fc-holiday-v1">
-        <HolidayPage />
+        <HolidayPage newYear={newYear} />
       </OrderProvider>
     </MenuProvider>
   )
@@ -38,6 +41,7 @@ interface Card {
 }
 
 const CARDS: Card[] = [
+  { pool: 'promo', kind: 'package', packageId: 'ny-promo', title: 'New Year Promo Menu', blurb: '3 kg lechon belly with Pork Menudo, Pork Humba, Pork Sinuglaw and 30 pcs Lumpia. White tupperware is only ₱100 more.', img: '/img/holiday/ny-promo.webp' },
   { pool: 'promo', kind: 'package', packageId: 'xmas-promo', title: 'Christmas Promo Menu', blurb: '3 kg lechon belly with Pork Igado, Pork Humba and Chicken Afritada. White tupperware is only ₱100 more.', img: '/img/holiday/xmas-promo-real.webp' },
   { pool: 'belly', kind: 'belly', title: 'Lechon Belly', blurb: 'Crispy skin, juicy inside. Pick the size.', img: '/img/hero/lechon-belly.webp' },
   { pool: 'lechon', kind: 'package', packageId: 'xmas-lechon', title: 'Christmas Eve Lechon Package', blurb: 'Whole lechon with Pork Ribs Caldereta, Pork Humba, Lumpia (100 pcs), Fried Chicken and Bam-i. White tupperware is ₱150 more.', img: '/img/holiday/xmas-lechon.webp', shared: 'Shares its slots with Whole Lechon' },
@@ -66,12 +70,15 @@ function SlotMeter({ left, slots, inCart }: { left: number; slots: number; inCar
   )
 }
 
-function HolidayPage() {
+function HolidayPage({ newYear }: { newYear: boolean }) {
   const { data, error, reload } = useHoliday()
   const menu = useMenu()
   const { lines, add } = useOrder()
   // Only the days Lenlyn has opened (New Year opens later).
-  const dates = useMemo(() => [...new Set((data?.pools ?? []).filter((p) => p.open !== false).map((p) => p.event_date))].filter((d) => d >= todayISO()), [data])
+  const dates = useMemo(
+    () => [...new Set((data?.pools ?? []).filter((p) => p.open !== false).map((p) => p.event_date))].filter((d) => d >= todayISO() && (!newYear || d.endsWith('-12-31'))),
+    [data, newYear],
+  )
   const [picked, setPicked] = useState<string | null>(null)
   const date = picked && dates.includes(picked) ? picked : dates[0]
   const [tableOpen, setTableOpen] = useState(false)
@@ -103,7 +110,7 @@ function HolidayPage() {
             <span className="whitespace-nowrap">Maayong Pasko ug</span> <span className="whitespace-nowrap">Malipayong Bag-ong Tuig</span>
           </p>
           <h1 className="display mt-2 text-[2.5rem] font-extrabold leading-[1.02] text-white md:text-6xl">
-            {data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
+            {newYear ? 'New Year' : data.settings.title} <span className="text-sun">handaan</span>, cooked by Lenlyn
           </h1>
           <p className="mt-4 max-w-xl text-lg text-white/85">
             Lechon belly, whole lechon and holiday packages for Noche Buena and Media Noche, for pick-up at our kitchen. Slots are limited, so book early.
@@ -240,6 +247,8 @@ function HolidayPage() {
             if (!pool) return null
             const pkg = c.packageId ? [...menu.packages, ...menu.holidayPackages].find((p) => p.id === c.packageId) : undefined
             if (c.kind === 'package' && !pkg) return null
+            // A package sold on other holiday days only (the Christmas and New Year promos).
+            if (pkg?.holidayDays?.length && !pkg.holidayDays.includes(date)) return null
             return (
               <HolidayCard
                 key={`${c.pool}-${c.kind}-${c.packageId ?? ''}`}

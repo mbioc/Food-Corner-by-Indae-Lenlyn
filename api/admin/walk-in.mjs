@@ -49,6 +49,9 @@ export const POST = route(async (request) => {
     if (err) throw new HttpError(409, err)
     const r = resolveLine(l, menu)
     if (!r) throw new HttpError(409, 'One of the items is no longer on the menu.')
+    const pkg = l.kind === 'package' ? menu.packages.find((p) => p.id === l.refId) : null
+    if (pkg?.holidayDays?.length && !pkg.holidayDays.includes(form.eventDate))
+      throw new HttpError(409, `${r.title} is only for ${pkg.holidayDays.map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })).join(' and ')}.`)
     resolved.push(r)
   }
   const subtotal = resolved.reduce((n, r) => n + r.total, 0)

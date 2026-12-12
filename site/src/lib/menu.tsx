@@ -61,6 +61,7 @@ export async function fetchMenu(): Promise<Menu> {
       dishes: p.dishes ?? undefined,
       holiday: !!p.holiday,
       packagingFee: p.packaging_fee ?? undefined,
+      holidayDays: p.holiday_days ?? undefined,
       addOns: p.add_ons?.length ? p.add_ons.map((a: any) => (a.img ? { ...a, img: imgUrl(a.img) } : a)) : undefined,
     })
   return {
