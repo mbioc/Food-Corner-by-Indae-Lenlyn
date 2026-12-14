@@ -13,7 +13,7 @@ import { MenuProvider, useMenu } from '../lib/menu'
 import { OrderProvider, peso, useOrder } from '../lib/order'
 import { holidayDownMin, slotsNeeded } from '../shared/holiday.js'
 import { dayInfo, useHoliday, type HolidayData } from './data'
-import { Bauble, ChristmasSky, Garland, Parol, SnowyVillage } from './Decor'
+import { Bauble, ChristmasSky, Firework, Garland, NewYearSky, Parol, SnowyVillage } from './Decor'
 
 /**
  * Christmas Eve and New Year's Eve ordering. Its table is kept apart from the regular menu's.
@@ -82,14 +82,16 @@ function HolidayPage({ newYear }: { newYear: boolean }) {
   )
   const [picked, setPicked] = useState<string | null>(null)
   const date = picked && dates.includes(picked) ? picked : dates[0]
+  // The page dresses for New Year on the New Year link, or when Dec 31 is picked.
+  const ny = newYear || !!date?.endsWith('-12-31')
   const [tableOpen, setTableOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [building, setBuilding] = useState<Package | null>(null)
 
-  if (error && !data) return <Closed text="We couldn't load the holiday menu. Please check your connection and try again." />
-  if (!data || !menu.live) return <Shell><div className="mx-auto h-96 max-w-6xl animate-pulse rounded-[28px] bg-white/10" /></Shell>
-  if (!data.settings?.enabled || !date) return <Closed text="Christmas and New Year orders are closed for now. See you next season!" />
+  if (error && !data) return <Closed newYear={newYear} text="We couldn't load the holiday menu. Please check your connection and try again." />
+  if (!data || !menu.live) return <Shell newYear={newYear}><div className="mx-auto h-96 max-w-6xl animate-pulse rounded-[28px] bg-white/10" /></Shell>
+  if (!data.settings?.enabled || !date) return <Closed newYear={newYear} text="Christmas and New Year orders are closed for now. See you next season!" />
 
   const info = dayInfo(date)
   const need = slotsNeeded(lines, data.items)
@@ -103,7 +105,7 @@ function HolidayPage({ newYear }: { newYear: boolean }) {
   const totalLeft = (d: string) => data.pools.filter((p) => p.event_date === d).reduce((n, p) => n + Math.max(0, p.slots - p.used), 0)
 
   return (
-    <Shell>
+    <Shell newYear={ny}>
       {/* Hero */}
       <section className="relative mx-auto grid max-w-6xl gap-8 px-4 pb-8 pt-6 md:grid-cols-[1.25fr_1fr] md:items-center md:px-8 md:pt-10">
         <div>
@@ -125,12 +127,20 @@ function HolidayPage({ newYear }: { newYear: boolean }) {
         <div className="relative mx-auto hidden h-[340px] w-full max-w-[380px] md:block" aria-hidden>
           <div className="absolute left-1/2 top-0 -translate-x-1/2">
             <div className="pasko-glow absolute left-1/2 top-12 size-40 -translate-x-1/2 rounded-full bg-sun/30 blur-2xl" />
-            <div className="pasko-swing relative" style={{ animationDuration: '4.5s' }}>
-              <Parol size={104} />
-            </div>
+            {ny ? (
+              <div className="relative size-40">
+                <Firework size={150} color="#fae02c" duration={2.8} style={{ left: '50%', top: '50%' }} />
+                <Firework size={100} color="#ff7a59" duration={3.4} delay={1.1} style={{ left: '20%', top: '30%' }} />
+                <Firework size={90} color="#bbe347" duration={3.1} delay={2} style={{ left: '85%', top: '25%' }} />
+              </div>
+            ) : (
+              <div className="pasko-swing relative" style={{ animationDuration: '4.5s' }}>
+                <Parol size={104} />
+              </div>
+            )}
           </div>
           <div className="pasko-float absolute bottom-0 left-6 w-[78%] overflow-hidden rounded-[22px] bg-ground p-2 shadow-[0_24px_50px_-20px_rgba(0,0,0,.7)] ring-4 ring-sun/40" style={{ animationDuration: '7s' }}>
-            <img src={asset('/img/holiday/xmas-lechon.webp')} alt="" className="aspect-[16/10] w-full rounded-[16px] object-cover" />
+            <img src={asset(ny ? '/img/holiday/ny-promo.webp' : '/img/holiday/xmas-lechon.webp')} alt="" className="aspect-[16/10] w-full rounded-[16px] object-cover" />
             <span className="absolute inset-y-0 left-1/2 w-4 -translate-x-1/2 bg-chili/90" />
             <span className="absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 bg-chili/90" />
             <span className="absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[8px] bg-chili ring-4 ring-chili/40" />
@@ -450,14 +460,14 @@ function useScriptFont() {
   }, [])
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, newYear = false }: { children: React.ReactNode; newYear?: boolean }) {
   useScriptFont()
   useEffect(() => {
     document.title = 'Christmas & New Year orders · Food Corner'
   }, [])
   return (
-    <div className="pasko relative min-h-dvh overflow-x-clip">
-      <ChristmasSky />
+    <div className={`pasko relative min-h-dvh overflow-x-clip ${newYear ? 'bagong-tuig' : ''}`}>
+      {newYear ? <NewYearSky /> : <ChristmasSky />}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b2e18]/85 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-3 px-4 md:px-8">
           <a href={asset('/')} className="flex min-w-0 items-center gap-2.5" aria-label="Food Corner, back to the full menu">
@@ -483,9 +493,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Closed({ text }: { text: string }) {
+function Closed({ text, newYear = false }: { text: string; newYear?: boolean }) {
   return (
-    <Shell>
+    <Shell newYear={newYear}>
       <section className="mx-auto grid max-w-xl place-items-center px-4 py-24 text-center">
         <div className="pasko-swing">
           <Parol size={72} />

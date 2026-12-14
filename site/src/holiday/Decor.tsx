@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 
 // Christmas illustration for the holiday page: falling snow, twinkling stars, swinging parols,
 // chasing string lights and a snowy village. Everything loops forever on CSS transforms and opacity
@@ -190,5 +190,69 @@ export function SnowyVillage() {
       ))}
       <path d="M0 220 Q300 180 640 226 T1440 206 V260 H0 Z" fill="url(#hill-near)" />
     </svg>
+  )
+}
+
+/* ---------- New Year ---------- */
+
+const FW_COLORS = ['#fae02c', '#bbe347', '#ff7a59', '#fbfcc6', '#c8321f', '#7fe0ff']
+
+/** One firework: a trail rises, then sparks burst out and fade. Loops forever. */
+export function Firework({ size = 140, color = '#fae02c', delay = 0, duration = 3.2, className = '', style }: { size?: number; color?: string; delay?: number; duration?: number; className?: string; style?: CSSProperties }) {
+  const sparks = 14
+  return (
+    <span className={`ny-fw pointer-events-none absolute block ${className}`} style={{ width: size, height: size, ...style }} aria-hidden>
+      <span className="ny-trail" style={{ background: color, animationDuration: `${duration}s`, animationDelay: `${delay}s` }} />
+      {Array.from({ length: sparks }, (_, i) => (
+        <span
+          key={i}
+          className="ny-spark"
+          style={{ background: color, boxShadow: `0 0 8px ${color}`, ['--a' as string]: `${(360 / sparks) * i}deg`, ['--r' as string]: `${size / 2}px`, animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** The New Year page layer: fireworks around the sky, falling confetti and twinkling stars. */
+export function NewYearSky() {
+  const { confetti, stars, bursts } = useMemo(() => {
+    const r = seeded(2027)
+    const confetti = Array.from({ length: 42 }, (_, i) => ({
+      left: r() * 100,
+      w: 5 + r() * 5,
+      h: 8 + r() * 8,
+      color: FW_COLORS[i % FW_COLORS.length],
+      fall: 8 + r() * 10,
+      delay: -r() * 18,
+      sway: 1.6 + r() * 2.4,
+      round: i % 5 === 0,
+    }))
+    const stars = Array.from({ length: 22 }, () => ({ left: r() * 100, top: r() * 60, size: 3 + r() * 4, dur: 2 + r() * 3, delay: -r() * 4 }))
+    const bursts = Array.from({ length: 7 }, (_, i) => ({
+      left: 6 + r() * 84,
+      top: 6 + r() * 46,
+      size: 90 + r() * 110,
+      color: FW_COLORS[i % FW_COLORS.length],
+      delay: r() * 5,
+      duration: 3 + r() * 2.5,
+    }))
+    return { confetti, stars, bursts }
+  }, [])
+
+  return (
+    <div className="pasko-anim pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
+      {stars.map((s, i) => (
+        <span key={`s${i}`} className="pasko-star absolute" style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s` }} />
+      ))}
+      {bursts.map((b, i) => (
+        <Firework key={`b${i}`} size={b.size} color={b.color} delay={b.delay} duration={b.duration} style={{ left: `${b.left}%`, top: `${b.top}%` }} />
+      ))}
+      {confetti.map((c, i) => (
+        <span key={`c${i}`} className="pasko-fall absolute top-0" style={{ left: `${c.left}%`, animationDuration: `${c.fall}s`, animationDelay: `${c.delay}s` }}>
+          <span className="ny-flutter block" style={{ animationDuration: `${c.sway}s`, width: c.w, height: c.round ? c.w : c.h, background: c.color, borderRadius: c.round ? 9999 : 2, opacity: 0.85 }} />
+        </span>
+      ))}
+    </div>
   )
 }
