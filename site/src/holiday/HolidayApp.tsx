@@ -89,14 +89,8 @@ function HolidayPage({ newYear }: { newYear: boolean }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [building, setBuilding] = useState<Package | null>(null)
   // Ask which holiday first on the main holiday link, so New Year customers don't land on a booked-up Christmas menu.
-  const [chooser, setChooser] = useState(() => {
-    if (newYear) return false
-    try {
-      return sessionStorage.getItem('fc-holiday-chosen') !== '1'
-    } catch {
-      return true
-    }
-  })
+  // It shows on every visit and refresh.
+  const [chooser, setChooser] = useState(!newYear)
   const christmasDay = data?.pools.find((p) => p.event_date.endsWith('-12-24'))?.event_date
   const newYearDay = data?.pools.find((p) => p.event_date.endsWith('-12-31') && p.open !== false)?.event_date
   // From Christmas Eve on, the holiday link hands over to the New Year link.
@@ -106,11 +100,6 @@ function HolidayPage({ newYear }: { newYear: boolean }) {
   }, [christmasOver])
 
   const choose = (which: 'christmas' | 'newyear') => {
-    try {
-      sessionStorage.setItem('fc-holiday-chosen', '1')
-    } catch {
-      /* private mode: the question just comes back next visit */
-    }
     if (which === 'newyear') return window.location.assign(asset('/new-year'))
     if (christmasDay) setPicked(christmasDay)
     setChooser(false)
