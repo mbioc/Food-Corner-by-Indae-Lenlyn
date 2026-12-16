@@ -114,8 +114,13 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
     if (holiday && e.eventTime === undefined && form.eventTime && (form.eventTime < HOLIDAY_HOURS.from || form.eventTime > HOLIDAY_HOURS.to)) e.eventTime = 'Pick a pick-up time between 4:00 PM and 6:00 PM.'
     setErrors(e)
     if (Object.keys(e).length) {
+      // Bring the first problem into view and focus it, so the customer sees what to fix.
       const first = Object.keys(e)[0]
-      requestAnimationFrame(() => document.getElementById(`co-${first}`)?.focus())
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`co-${first}`)
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        el?.focus({ preventScroll: true })
+      })
       return
     }
     if (step < 2) {
@@ -171,20 +176,36 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
     }
   }
 
+  // Everything still blocking Continue / Send order, shown right above the button.
+  const problems = Object.values(errors).filter(Boolean) as string[]
   const footer = done ? null : (
-    <div className="flex items-center gap-3">
-      {step > 0 && (
-        <Button variant="ghost" onClick={() => setStep(step - 1)} aria-label="Back">
-          <ArrowLeft size={18} weight="bold" />
-        </Button>
+    <div>
+      {problems.length > 0 && (
+        <div role="alert" className="mb-3 rounded-[12px] bg-chili/10 p-3 text-sm text-chili ring-1 ring-inset ring-chili/40">
+          <p className="flex items-center gap-1.5 font-bold">
+            <WarningCircle size={18} weight="fill" className="shrink-0" /> Dili pa ma-send. Please fix this first:
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-6 font-medium">
+            {problems.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </div>
       )}
-      <div className="mr-auto min-w-0">
-        <p className="text-sm text-ink-soft">{step === 2 ? 'Amount to pay now' : 'Food total'}</p>
-        <p className="num display text-xl font-extrabold">{peso(step === 2 ? due : subtotal)}</p>
+      <div className="flex items-center gap-3">
+        {step > 0 && (
+          <Button variant="ghost" onClick={() => setStep(step - 1)} aria-label="Back">
+            <ArrowLeft size={18} weight="bold" />
+          </Button>
+        )}
+        <div className="mr-auto min-w-0">
+          <p className="text-sm text-ink-soft">{step === 2 ? 'Amount to pay now' : 'Food total'}</p>
+          <p className="num display text-xl font-extrabold">{peso(step === 2 ? due : subtotal)}</p>
+        </div>
+        <Button size="lg" onClick={next} disabled={sending || proofBusy}>
+          {sending ? 'Sending…' : step < 2 ? 'Continue' : 'Send order'}
+        </Button>
       </div>
-      <Button size="lg" onClick={next} disabled={sending || proofBusy}>
-        {sending ? 'Sending…' : step < 2 ? 'Continue' : 'Send order'}
-      </Button>
     </div>
   )
 
@@ -397,7 +418,7 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                   <legend className="text-sm font-semibold">
                     Send <span className="num">{peso(due)}</span> to one of these
                   </legend>
-                  <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Payment channel">
+                  <div className={`mt-2.5 grid grid-cols-2 gap-2 rounded-[16px] sm:grid-cols-3 ${errors.payChannel ? 'p-1.5 ring-2 ring-chili' : ''}`} role="radiogroup" aria-label="Payment channel">
                     {CHANNELS.map((p, i) => {
                       const on = form.payChannel === p.id
                       return (
@@ -418,8 +439,8 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                   </div>
                   <p className="mt-2 text-sm font-semibold text-chili">GCash is not accepted.</p>
                   {errors.payChannel && (
-                    <p className="mt-1 text-sm font-medium text-chili" role="alert">
-                      {errors.payChannel}
+                    <p className="mt-1 flex items-center gap-1.5 rounded-[10px] bg-chili px-3 py-2 text-sm font-bold text-white">
+                      <WarningCircle size={16} weight="fill" className="shrink-0" /> {errors.payChannel} Tap {CHANNELS.map((c) => c.bank).join(' or ')}.
                     </p>
                   )}
                 </fieldset>
