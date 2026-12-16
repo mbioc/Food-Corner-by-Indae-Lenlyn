@@ -36,7 +36,8 @@ export const POST = route(async (request) => {
     eventDate: clean(f.eventDate, 10),
     eventTime: clean(f.eventTime, 5),
     occasion: clean(f.occasion, 60),
-    pax: Number.parseInt(f.pax, 10) || null,
+    // A phone number typed into the guests box once broke the save: keep only a believable head count.
+    pax: ((n) => (n >= 1 && n <= 2000 ? n : null))(Number.parseInt(f.pax, 10)),
     zone: clean(f.zone, 40),
     address: clean(f.address, 400),
     landmark: clean(f.landmark, 200),
@@ -161,41 +162,56 @@ export const POST = route(async (request) => {
     ...(form.notes ? [`Notes: ${form.notes}`] : []),
   ].join('\n')
 
-  await db.insert('orders', {
-    id: orderId,
-    customer_name: form.name,
-    mobile: form.mobile,
-    email: form.email || null,
-    fb_name: form.fbName || null,
-    event_date: form.eventDate,
-    event_time: form.eventTime,
-    occasion: form.occasion || null,
-    pax: form.pax,
-    zone_id: zone.id,
-    zone_label: zone.label,
-    address: form.address || null,
-    landmark: form.landmark || null,
-    pin_lat: zone.id !== PICKUP_ID && form.pin ? form.pin.lat : null,
-    pin_lng: zone.id !== PICKUP_ID && form.pin ? form.pin.lng : null,
-    notes: form.notes || null,
-    pay_channel: form.payChannel || null,
-    reference: form.reference || null,
-    items,
-    subtotal,
-    delivery_fee: zone.id === PICKUP_ID ? 0 : zone.feeMin === zone.feeMax && !zone.quote ? zone.feeMin : null,
-    amount_paid: amountPaid,
-    proof_path: proofPath,
-    summary,
-  })
-  await db.insert('order_events', { order_id: orderId, status: 'pending', note: 'Order placed on the website', actor_name: form.name })
-
-  let emailed = false
-  // The admin panel's setting wins; the OWNER_EMAIL env var is only a fallback.
+  // Who gets the new-order email. The admin panel's setting wins; the OWNER_EMAIL env var is only a fallback.
   const [notify] = await db.select('notify_settings', 'id=eq.1&select=owner_emails').catch(() => [])
   const owners = (notify?.owner_emails || process.env.OWNER_EMAIL || '')
     .split(',')
     .map((e) => e.trim())
     .filter((e) => /^\S+@\S+\.\S+$/.test(e))
+
+  try {
+    await db.insert('orders', {
+      id: orderId,
+      customer_name: form.name,
+      mobile: form.mobile,
+      email: form.email || null,
+      fb_name: form.fbName || null,
+      event_date: form.eventDate,
+      event_time: form.eventTime,
+      occasion: form.occasion || null,
+      pax: form.pax,
+      zone_id: zone.id,
+      zone_label: zone.label,
+      address: form.address || null,
+      landmark: form.landmark || null,
+      pin_lat: zone.id !== PICKUP_ID && form.pin ? form.pin.lat : null,
+      pin_lng: zone.id !== PICKUP_ID && form.pin ? form.pin.lng : null,
+      notes: form.notes || null,
+      pay_channel: form.payChannel || null,
+      reference: form.reference || null,
+      items,
+      subtotal,
+      delivery_fee: zone.id === PICKUP_ID ? 0 : zone.feeMin === zone.feeMax && !zone.quote ? zone.feeMin : null,
+      amount_paid: amountPaid,
+      proof_path: proofPath,
+      summary,
+    })
+  } catch (err) {
+    // Never lose an order quietly: email Lenlyn everything so she can add it by hand, then tell the customer.
+    if (owners.length)
+      await sendEmail({
+        to: owners.map((email) => ({ email })),
+        subject: `ORDER NOT SAVED ${orderId} · ${form.name} · please add it by hand`,
+        html: page(`Order ${orderId} could not be saved`, `The website couldn't save this order, so it is <b>not in the admin panel</b>. Please add it as a walk-in and contact <b>${esc(form.name)}</b> at <a href="tel:${esc(form.mobile)}">${esc(form.mobile)}</a>.`, summary),
+        text: `ORDER NOT SAVED: add it by hand.\n\n${summary}`,
+        ...(m ? { attachment: [{ name: `${orderId}-payment.${ext}`, content: m[2] }] } : {}),
+      }).catch(() => {})
+    console.error('order insert failed', orderId, err)
+    throw new HttpError(500, "We couldn't save your order online. Please send it to Lenlyn on Messenger with your payment screenshot.")
+  }
+  await db.insert('order_events', { order_id: orderId, status: 'pending', note: 'Order placed on the website', actor_name: form.name })
+
+  let emailed = false
   if (owners.length) {
     emailed = await sendEmail({
       to: owners.map((email) => ({ email })),

@@ -276,8 +276,8 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                       </select>
                     </Field>
                   )}
-                  <Field label="Number of guests" htmlFor="co-pax" optional>
-                    <input id="co-pax" type="number" inputMode="numeric" min={1} className={`num ${inputClass()}`} value={form.pax} onChange={(e) => set('pax', e.target.value)} />
+                  <Field label="Number of guests" htmlFor="co-pax" optional error={errors.pax}>
+                    <input id="co-pax" type="number" inputMode="numeric" min={1} max={2000} placeholder="e.g. 30" className={`num ${inputClass(!!errors.pax)}`} value={form.pax} onChange={(e) => set('pax', e.target.value)} aria-invalid={!!errors.pax} />
                   </Field>
                 </div>
 
