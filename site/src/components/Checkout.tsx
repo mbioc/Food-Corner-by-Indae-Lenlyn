@@ -265,21 +265,16 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
                     </span>
                   </p>
                 )}
-                <div className={`grid gap-3 ${holiday ? '' : 'grid-cols-2'}`}>
-                  {!holiday && (
-                    <Field label="Occasion" htmlFor="co-occasion" optional>
-                      <select id="co-occasion" className={inputClass()} value={form.occasion} onChange={(e) => set('occasion', e.target.value)}>
-                        <option value="">Choose…</option>
-                        {OCCASIONS.map((o) => (
-                          <option key={o}>{o}</option>
-                        ))}
-                      </select>
-                    </Field>
-                  )}
-                  <Field label="Number of guests" htmlFor="co-pax" optional error={errors.pax}>
-                    <input id="co-pax" type="number" inputMode="numeric" min={1} max={2000} placeholder="e.g. 30" className={`num ${inputClass(!!errors.pax)}`} value={form.pax} onChange={(e) => set('pax', e.target.value)} aria-invalid={!!errors.pax} />
+                {!holiday && (
+                  <Field label="Occasion" htmlFor="co-occasion" optional>
+                    <select id="co-occasion" className={inputClass()} value={form.occasion} onChange={(e) => set('occasion', e.target.value)}>
+                      <option value="">Choose…</option>
+                      {OCCASIONS.map((o) => (
+                        <option key={o}>{o}</option>
+                      ))}
+                    </select>
                   </Field>
-                </div>
+                )}
 
                 {holiday && (
                   <p className="flex gap-2 rounded-[12px] bg-sun/40 p-3 text-sm">

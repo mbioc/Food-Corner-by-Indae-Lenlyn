@@ -36,8 +36,7 @@ export const POST = route(async (request) => {
     eventDate: clean(f.eventDate, 10),
     eventTime: clean(f.eventTime, 5),
     occasion: clean(f.occasion, 60),
-    // A phone number typed into the guests box once broke the save: keep only a believable head count.
-    pax: ((n) => (n >= 1 && n <= 2000 ? n : null))(Number.parseInt(f.pax, 10)),
+    pax: null, // Lenlyn doesn't need the guest count, so the form no longer asks
     zone: clean(f.zone, 40),
     address: clean(f.address, 400),
     landmark: clean(f.landmark, 200),

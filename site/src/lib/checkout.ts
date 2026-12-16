@@ -67,7 +67,6 @@ export function validateStep(step: number, f: CheckoutForm, hasProof: boolean, p
     else if (f.eventTime < '08:00' || f.eventTime > '18:00') e.eventTime = 'Pick a time between 8:00 AM and 6:00 PM.'
     if (!f.zone) e.zone = 'Choose delivery or pick-up.'
     if (pickupOnly && f.zone && f.zone !== PICKUP_ID) e.zone = 'Your order has a pick-up-only package. Choose pick-up.'
-    if (f.pax.trim() && !(Number.isInteger(Number(f.pax)) && Number(f.pax) >= 1 && Number(f.pax) <= 2000)) e.pax = 'Enter how many guests, like 30. Your mobile number goes in Your details.'
     if (f.zone && f.zone !== PICKUP_ID && !f.address.trim()) e.address = 'We need the delivery address.'
   }
   if (step === 2) {
