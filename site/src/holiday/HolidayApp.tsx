@@ -88,7 +88,35 @@ function HolidayPage({ newYear }: { newYear: boolean }) {
   const [chatOpen, setChatOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [building, setBuilding] = useState<Package | null>(null)
+  // Ask which holiday first on the main holiday link, so New Year customers don't land on a booked-up Christmas menu.
+  const [chooser, setChooser] = useState(() => {
+    if (newYear) return false
+    try {
+      return sessionStorage.getItem('fc-holiday-chosen') !== '1'
+    } catch {
+      return true
+    }
+  })
+  const christmasDay = data?.pools.find((p) => p.event_date.endsWith('-12-24'))?.event_date
+  const newYearDay = data?.pools.find((p) => p.event_date.endsWith('-12-31') && p.open !== false)?.event_date
+  // From Christmas Eve on, the holiday link hands over to the New Year link.
+  const christmasOver = !newYear && !!christmasDay && todayISO() >= christmasDay
+  useEffect(() => {
+    if (christmasOver) window.location.replace(asset('/new-year'))
+  }, [christmasOver])
 
+  const choose = (which: 'christmas' | 'newyear') => {
+    try {
+      sessionStorage.setItem('fc-holiday-chosen', '1')
+    } catch {
+      /* private mode: the question just comes back next visit */
+    }
+    if (which === 'newyear') return window.location.assign(asset('/new-year'))
+    if (christmasDay) setPicked(christmasDay)
+    setChooser(false)
+  }
+
+  if (christmasOver) return <Shell newYear><div className="mx-auto h-96 max-w-6xl animate-pulse rounded-[28px] bg-white/10" /></Shell>
   if (error && !data) return <Closed newYear={newYear} text="We couldn't load the holiday menu. Please check your connection and try again." />
   if (!data || !menu.live) return <Shell newYear={newYear}><div className="mx-auto h-96 max-w-6xl animate-pulse rounded-[28px] bg-white/10" /></Shell>
   if (!data.settings?.enabled || !date) return <Closed newYear={newYear} text="Christmas and New Year orders are closed for now. See you next season!" />
@@ -104,8 +132,13 @@ function HolidayPage({ newYear }: { newYear: boolean }) {
   const canDown = todayISO() <= data.settings.pay_by
   const totalLeft = (d: string) => data.pools.filter((p) => p.event_date === d).reduce((n, p) => n + Math.max(0, p.slots - p.used), 0)
 
+  // Items already fully booked on Christmas Eve, so the pop-up can say so up front.
+  const christmasFull = christmasDay ? data.pools.filter((p) => p.event_date === christmasDay && p.slots - p.used <= 0).map((p) => p.label) : []
+  const showChooser = chooser && !!christmasDay && dates.includes(christmasDay) && !!newYearDay && dates.includes(newYearDay)
+
   return (
     <Shell newYear={ny}>
+      {showChooser && <HolidayChooser christmasFull={christmasFull} onChoose={choose} />}
       {/* Hero */}
       <section className="relative mx-auto grid max-w-6xl gap-8 px-4 pb-8 pt-6 md:grid-cols-[1.25fr_1fr] md:items-center md:px-8 md:pt-10">
         <div>
@@ -416,6 +449,53 @@ function HolidayCard({
         </div>
       </div>
     </article>
+  )
+}
+
+/** The first question on the holiday link: Christmas Eve here, or the New Year page. */
+function HolidayChooser({ christmasFull, onChoose }: { christmasFull: string[]; onChoose: (which: 'christmas' | 'newyear') => void }) {
+  const first = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    first.current?.focus()
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [])
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-ink/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="chooser-h">
+      <div className="w-full max-w-lg rounded-[26px] bg-ground p-5 text-ink shadow-[0_30px_80px_-20px_rgba(0,0,0,.7)] ring-4 ring-sun/40 md:p-7">
+        <p className="pasko-script text-2xl text-chili">Maayong Pasko ug Malipayong Bag-ong Tuig</p>
+        <h2 id="chooser-h" className="display mt-1 text-2xl font-extrabold leading-tight md:text-3xl">
+          Which holiday are you ordering for?
+        </h2>
+        <p className="mt-1 text-sm text-ink-soft">Pilia kung Pasko o Bag-ong Tuig ang inyong order.</p>
+        <div className="mt-5 grid gap-3">
+          <button ref={first} type="button" onClick={() => onChoose('christmas')} className="cursor-pointer rounded-[18px] bg-white p-4 text-left ring-2 ring-inset ring-chili/30 transition-colors hover:ring-chili">
+            <span className="flex items-center gap-3">
+              <Bauble size={34} color="#c8321f" />
+              <span>
+                <span className="display block text-xl font-extrabold">Christmas Eve · Dec 24</span>
+                <span className="block text-sm font-semibold text-ink-soft">Noche Buena</span>
+              </span>
+            </span>
+            {christmasFull.length > 0 && (
+              <span className="mt-2 block rounded-[10px] bg-chili/10 px-3 py-2 text-sm font-semibold text-chili">Fully booked: {christmasFull.join(', ')}</span>
+            )}
+          </button>
+          <button type="button" onClick={() => onChoose('newyear')} className="cursor-pointer rounded-[18px] bg-[#0b2430] p-4 text-left text-white ring-2 ring-inset ring-sun/40 transition-colors hover:ring-sun">
+            <span className="flex items-center gap-3">
+              <Bauble size={34} color="#fae02c" />
+              <span>
+                <span className="display block text-xl font-extrabold">New Year's Eve · Dec 31</span>
+                <span className="block text-sm font-semibold text-white/75">Media Noche · New Year Promo and more</span>
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
