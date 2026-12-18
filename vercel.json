@@ -4,6 +4,7 @@
   "installCommand": "cd site && npm ci",
   "buildCommand": "cd site && npm run build",
   "outputDirectory": "site/dist",
+  "functions": { "api/order.mjs": { "maxDuration": 30 } },
   "rewrites": [
     { "source": "/admin/:path*", "destination": "/index.html" },
     { "source": "/holiday-season", "destination": "/index.html" },

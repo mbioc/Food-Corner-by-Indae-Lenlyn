@@ -47,7 +47,7 @@ export const EMPTY_FORM: CheckoutForm = {
 
 export const OCCASIONS = ['Birthday', 'Fiesta', 'Baptism', 'Wedding', 'Reunion', 'Company event', 'Family salu-salo', 'Other']
 
-export type Errors = Partial<Record<keyof CheckoutForm | 'proof', string>>
+export type Errors = Partial<Record<keyof CheckoutForm | 'proof' | 'send', string>>
 
 const PH_MOBILE = /^(\+?63|0)9\d{9}$/
 
@@ -252,17 +252,35 @@ export interface SubmitResult {
   error?: string
 }
 
-export async function submitOrder(payload: { lines: Line[]; form: CheckoutForm; proof: { dataUrl: string; name: string } | null; proofLater?: boolean; holiday?: boolean }): Promise<SubmitResult> {
-  try {
-    const res = await fetch(SETTINGS.orderEndpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, lines: payload.lines.map(({ key: _key, ...l }) => l) }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) return { saved: false, rejected: res.status >= 400 && res.status < 500, error: data.error || `Server answered ${res.status}` }
-    return { saved: true, orderId: data.orderId, emailed: data.emailed }
-  } catch {
-    return { saved: false, error: 'No connection to the order server.' }
+/** A random code for one checkout, so retries of the same order are recognised by the server. */
+export const makeClientRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`)
+
+/**
+ * Sends the order. A dropped connection or a busy server is retried twice (the same clientRef means it can
+ * never be saved twice); if it still fails, the failure is reported so we can see why.
+ */
+export async function submitOrder(payload: { lines: Line[]; form: CheckoutForm; proof: { dataUrl: string; name: string } | null; proofLater?: boolean; holiday?: boolean; clientRef: string }): Promise<SubmitResult> {
+  const body = JSON.stringify({ ...payload, lines: payload.lines.map(({ key: _key, ...l }) => l) })
+  let last: { status?: number; error: string } = { error: '' }
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(SETTINGS.orderEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) return { saved: true, orderId: data.orderId, emailed: data.emailed }
+      // The server refused the order itself (fully booked, a missing field…): the customer has to fix it.
+      if (res.status >= 400 && res.status < 500) return { saved: false, rejected: true, error: data.error || `Server answered ${res.status}` }
+      last = { status: res.status, error: data.error || `The order server answered ${res.status}.` }
+    } catch {
+      last = { error: 'No internet connection reached the order server.' }
+    }
+    if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 2000))
   }
+  // Best effort: tell us what went wrong (no customer details).
+  fetch('/api/order-failed', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientRef: payload.clientRef, status: last.status, message: last.error, attempts: 3, bytes: body.length, holiday: !!payload.holiday }),
+    keepalive: true,
+  }).catch(() => {})
+  return { saved: false, error: last.error }
 }

@@ -27,6 +27,12 @@ export const POST = route(async (request) => {
   } catch {
     throw new HttpError(400, 'Bad request.')
   }
+  // One code per checkout: if a retried send arrives after the first one was saved, answer with that order.
+  const clientRef = typeof data?.clientRef === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(data.clientRef) ? data.clientRef : null
+  if (clientRef) {
+    const [prev] = await db.select('orders', `client_ref=eq.${clientRef}&select=id,subtotal,summary`)
+    if (prev) return Response.json({ ok: true, orderId: prev.id, subtotal: prev.subtotal, emailed: true, summary: prev.summary, repeat: true })
+  }
   const f = data?.form ?? {}
   const form = {
     name: clean(f.name, 120),
@@ -193,6 +199,7 @@ export const POST = route(async (request) => {
       delivery_fee: zone.id === PICKUP_ID ? 0 : zone.feeMin === zone.feeMax && !zone.quote ? zone.feeMin : null,
       amount_paid: amountPaid,
       proof_path: proofPath,
+      client_ref: clientRef,
       summary,
     })
   } catch (err) {

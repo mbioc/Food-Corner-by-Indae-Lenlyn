@@ -13,6 +13,7 @@ import {
   canPayDown,
   compressImage,
   looksLikeImage,
+  makeClientRef,
   formatDate,
   formatTime,
   messengerUrl,
@@ -83,8 +84,11 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   // The customer couldn't upload and will send the screenshot on Messenger instead.
   const [proofLater, setProofLater] = useState(false)
   const [sending, setSending] = useState(false)
+  const [sendFailed, setSendFailed] = useState(false) // offer the Messenger way after a failed send
   const [done, setDone] = useState<Done | null>(null)
   const orderId = useMemo(() => makeOrderId(), [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  // One code per checkout, so automatic retries never create a second order.
+  const clientRef = useMemo(() => makeClientRef(), [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const set = <K extends keyof CheckoutForm>(k: K, v: CheckoutForm[K]) => {
@@ -132,11 +136,18 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
   const send = async () => {
     if (!proof && !proofLater) return
     setSending(true)
-    const res = await submitOrder({ lines, form, proof, proofLater: !proof && proofLater, holiday: !!holiday })
+    setSendFailed(false)
+    const res = await submitOrder({ lines, form, proof, proofLater: !proof && proofLater, holiday: !!holiday, clientRef })
     setSending(false)
     if (res.rejected) {
       // The server rejected the order (sold out, fully booked…): keep the table so the customer can fix it.
       setErrors({ proof: res.error })
+      return
+    }
+    if (!res.saved) {
+      // Still not through after the retries: say so plainly and keep everything, so they can try again.
+      setErrors({ send: `Your order is NOT sent yet. ${res.error} Check your internet, then tap Send order again. Or send it on Messenger instead.` })
+      setSendFailed(true)
       return
     }
     const id = res.orderId ?? orderId
@@ -190,6 +201,18 @@ export function Checkout({ open, onClose, holiday, onPlaced }: { open: boolean; 
               <li key={m}>{m}</li>
             ))}
           </ul>
+          {sendFailed && errors.send && (
+            <button
+              type="button"
+              onClick={() => {
+                setDone({ orderId, text: orderText(orderId, resolved, subtotal, form, ZONES, dp, balanceDue), emailed: false, error: errors.send })
+                bodyRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 })
+              }}
+              className="mt-2 cursor-pointer font-bold underline"
+            >
+              Send it on Messenger instead
+            </button>
+          )}
         </div>
       )}
       <div className="flex items-center gap-3">
