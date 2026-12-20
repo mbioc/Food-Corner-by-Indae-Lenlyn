@@ -1,4 +1,4 @@
-import { ChatText, Check, MapPin, MessengerLogo, Phone, Printer, X } from '@phosphor-icons/react'
+import { CalendarBlank, ChatText, Check, MapPin, MessengerLogo, Phone, Printer, X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { DateField, TimeField } from '../components/DateTimeFields'
 import { Sheet } from '../components/Sheet'
@@ -125,7 +125,8 @@ export function OrderDrawer({ order: incoming, onClose }: { order: Order | null;
           <p className="num display text-xl font-extrabold text-sun">{fmtDate(order.event_date, { weekday: 'short', month: 'long', day: 'numeric' })}</p>
           <p className="num text-white">{fmtTime(order.event_time)}</p>
           {!whenEdit && (
-            <button type="button" disabled={!!busy} onClick={() => setWhenEdit({ date: oldDate, time: oldTime })} className="mt-1 min-h-8 cursor-pointer text-sm font-semibold text-white underline">
+            <button type="button" disabled={!!busy} onClick={() => setWhenEdit({ date: oldDate, time: oldTime })} className="mt-3 inline-flex min-h-11 cursor-pointer whitespace-nowrap items-center gap-2 rounded-[12px] bg-white px-3.5 text-left text-sm font-bold text-leaf transition-colors hover:bg-sun hover:text-ink disabled:opacity-60">
+              <CalendarBlank size={18} weight="bold" className="shrink-0" />
               Change date or time
             </button>
           )}
