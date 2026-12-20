@@ -1,7 +1,9 @@
 // POST /api/admin/order-status: staff move an order along and the customer gets an email.
 
 import { esc, page, sendEmail } from '../../server/email.mjs'
+import { isDay, isTime, scheduleText, shortDay, summaryWithSchedule } from '../../server/schedule.mjs'
 import { db, HttpError, requireStaff, route } from '../../server/supabase.mjs'
+import { slotsNeeded } from '../../site/src/shared/holiday.js'
 
 const pesoText = (n) => `₱${Number(n).toLocaleString('en-PH')}`
 
@@ -36,7 +38,7 @@ const MESSAGES = {
 export const POST = route(async (request) => {
   const staff = await requireStaff(request)
   const body = await request.json().catch(() => ({}))
-  const { orderId, status, paymentStatus, deliveryFee, staffNote, note, balancePaid, amountPaid, notify = true } = body
+  const { orderId, status, paymentStatus, deliveryFee, staffNote, note, balancePaid, amountPaid, eventDate, eventTime, notify = true } = body
   if (!orderId) throw new HttpError(400, 'Missing order.')
   const [order] = await db.select('orders', `id=eq.${encodeURIComponent(orderId)}&select=*`)
   if (!order) throw new HttpError(404, 'Order not found.')
@@ -61,6 +63,35 @@ export const POST = route(async (request) => {
     // A new amount means the balance has not been collected yet.
     if (n !== order.amount_paid) patch.balance_paid_at = null
   }
+  if (eventDate !== undefined || eventTime !== undefined) {
+    // The customer picked the wrong day or time, or asked to move the order.
+    const oldDate = order.event_date.slice(0, 10)
+    const oldTime = order.event_time ? order.event_time.slice(0, 5) : null
+    const date = eventDate ?? oldDate
+    const time = eventTime || oldTime
+    if (!isDay(date)) throw new HttpError(400, 'Pick a date.')
+    if (time && !isTime(time)) throw new HttpError(400, 'Pick a time.')
+    if (date !== oldDate || time !== oldTime) {
+      const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) // Asia/Manila
+      if (date !== oldDate && date < today) throw new HttpError(400, 'That date has passed.')
+      const [hs] = await db.select('holiday_settings', 'id=eq.1&select=*')
+      const slots = hs?.enabled ? await db.rpc('holiday_slots') : []
+      const holidayDate = slots.some((p) => p.event_date === date)
+      // Holiday items use up slots on Dec 24 and Dec 31. This order isn't counted on the new day yet.
+      if (holidayDate && date !== oldDate && order.status !== 'cancelled') {
+        const hItems = await db.select('holiday_items', 'select=*')
+        for (const [pool, need] of Object.entries(slotsNeeded(order.items ?? [], hItems))) {
+          const p = slots.find((x) => x.event_date === date && x.pool === pool)
+          if (!p) throw new HttpError(409, `This order has an item that is not offered on ${shortDay(date)}.`)
+          const left = Math.max(0, p.slots - p.used)
+          if (need > left) throw new HttpError(409, `${left ? `Only ${left} ${left === 1 ? 'slot' : 'slots'} left` : 'No slots left'} for ${p.label} on ${shortDay(date)}. Add slots in the Holiday tab first.`)
+        }
+      }
+      patch.event_date = date
+      patch.event_time = time
+      patch.summary = summaryWithSchedule(patch.summary ?? order.summary, date, time, holidayDate)
+    }
+  }
   if (staffNote !== undefined) patch.staff_note = String(staffNote).slice(0, 1000)
   if (!Object.keys(patch).length) throw new HttpError(400, 'Nothing to update.')
 
@@ -72,6 +103,7 @@ export const POST = route(async (request) => {
   if ('delivery_fee' in patch && patch.delivery_fee !== order.delivery_fee) changes.push('delivery_fee')
   if ('amount_paid' in patch && patch.amount_paid !== order.amount_paid) changes.push('amount_paid')
   if ('balance_paid_at' in patch && !('amount_paid' in patch) && !!patch.balance_paid_at !== !!order.balance_paid_at) changes.push(patch.balance_paid_at ? 'balance_paid' : 'balance_unpaid')
+  if ('event_date' in patch) changes.push('schedule')
   for (const c of changes.length ? changes : note ? ['note'] : []) {
     await db.insert('order_events', {
       order_id: orderId,
@@ -81,7 +113,9 @@ export const POST = route(async (request) => {
           ? `Delivery fee set to ₱${patch.delivery_fee ?? '—'}`
           : c === 'amount_paid'
             ? `Amount paid changed from ${pesoText(order.amount_paid)} to ${pesoText(patch.amount_paid)}`
-            : note || null,
+            : c === 'schedule'
+              ? `Moved from ${scheduleText(order.event_date, order.event_time)} to ${scheduleText(patch.event_date, patch.event_time)}`
+              : note || null,
       actor: staff.id,
       actor_name: staff.full_name || staff.email,
     })

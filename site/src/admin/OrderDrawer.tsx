@@ -1,9 +1,10 @@
 import { ChatText, Check, MapPin, MessengerLogo, Phone, Printer, X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
+import { DateField, TimeField } from '../components/DateTimeFields'
 import { Sheet } from '../components/Sheet'
 import { Button, inputClass } from '../components/ui'
 import { useAdmin } from './data'
-import { fmtDate, fmtTime, nextStatus, peso, STATUS } from './meta'
+import { fmtDate, fmtTime, manilaToday, nextStatus, peso, STATUS } from './meta'
 import { adminApi, supabase, type Order, type OrderEvent, type OrderStatus } from './sb'
 import { printSlip } from './slip'
 import { PayPill, StatusPill } from './ui'
@@ -17,6 +18,7 @@ const EVENT_LABEL: Record<string, string> = {
   balance_paid: 'Balance received, fully paid',
   balance_unpaid: 'Balance set back to unpaid',
   amount_paid: 'Amount paid corrected',
+  schedule: 'Date or time changed',
   note: 'Note',
 }
 
@@ -32,6 +34,8 @@ export function OrderDrawer({ order: incoming, onClose }: { order: Order | null;
   const [notify, setNotify] = useState(true)
   // Amount being corrected, or null when not editing.
   const [paidEdit, setPaidEdit] = useState<string | null>(null)
+  // New date and time being picked, or null when not editing.
+  const [whenEdit, setWhenEdit] = useState<{ date: string; time: string } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   const id = incoming?.id
@@ -41,6 +45,7 @@ export function OrderDrawer({ order: incoming, onClose }: { order: Order | null;
     setNote(incoming.staff_note ?? '')
     setProofUrl(null)
     setPaidEdit(null)
+    setWhenEdit(null)
     supabase.from('order_events').select('*').eq('order_id', id).order('created_at').then(({ data }) => setEvents((data as OrderEvent[]) ?? []))
     if (incoming.proof_path)
       supabase.storage
@@ -63,12 +68,18 @@ export function OrderDrawer({ order: incoming, onClose }: { order: Order | null;
       const { data } = await supabase.from('order_events').select('*').eq('order_id', order.id).order('created_at')
       setEvents((data as OrderEvent[]) ?? [])
       toast(res.emailed ? `${done} · customer emailed` : done)
+      return true
     } catch (e) {
       toast((e as Error).message)
+      return false
     } finally {
       setBusy(null)
     }
   }
+
+  const oldDate = order.event_date.slice(0, 10)
+  const oldTime = order.event_time?.slice(0, 5) ?? ''
+  const whenReady = !!whenEdit?.date && (!!whenEdit.time || !oldTime) && (whenEdit.date !== oldDate || whenEdit.time !== oldTime)
 
   const setStatus = (s: OrderStatus) => update(s, { status: s }, `Marked as ${STATUS[s].label}`)
 
@@ -113,6 +124,11 @@ export function OrderDrawer({ order: incoming, onClose }: { order: Order | null;
           <p className="text-sm text-white/75">Needed on</p>
           <p className="num display text-xl font-extrabold text-sun">{fmtDate(order.event_date, { weekday: 'short', month: 'long', day: 'numeric' })}</p>
           <p className="num text-white">{fmtTime(order.event_time)}</p>
+          {!whenEdit && (
+            <button type="button" disabled={!!busy} onClick={() => setWhenEdit({ date: oldDate, time: oldTime })} className="mt-1 min-h-8 cursor-pointer text-sm font-semibold text-white underline">
+              Change date or time
+            </button>
+          )}
         </div>
         <div>
           <p className="text-sm text-white/75">Food total</p>
@@ -120,6 +136,47 @@ export function OrderDrawer({ order: incoming, onClose }: { order: Order | null;
           <p className="text-sm text-white">{[order.occasion, order.pax ? `${order.pax} pax` : null].filter(Boolean).join(' · ') || '—'}</p>
         </div>
       </div>
+      {whenEdit && (
+        <div className="mt-3 rounded-[12px] bg-white p-3 ring-1 ring-inset ring-ink/10">
+          <p className="font-semibold">Move this order</p>
+          <p className="text-sm text-ink-soft">The customer is not messaged about this, so tell them the new schedule.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="when-date" className="mb-1 block text-sm font-semibold">
+                New date
+              </label>
+              <DateField id="when-date" value={whenEdit.date} min={manilaToday()} onChange={(date) => setWhenEdit((w) => w && { ...w, date })} />
+            </div>
+            <div>
+              <label htmlFor="when-time" className="mb-1 block text-sm font-semibold">
+                New time
+              </label>
+              <TimeField id="when-time" value={whenEdit.time} onChange={(time) => setWhenEdit((w) => w && { ...w, time })} />
+            </div>
+          </div>
+          {whenReady && (
+            <p className="num mt-3 text-sm font-semibold">
+              {fmtDate(oldDate)}, {fmtTime(order.event_time)} → {fmtDate(whenEdit.date)}, {fmtTime(whenEdit.time || null)}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              variant="leaf"
+              size="sm"
+              disabled={!!busy || !whenReady}
+              onClick={async () => {
+                // Stays open when refused (no slots left), so another day can be picked.
+                if (await update('when', { eventDate: whenEdit.date, ...(whenEdit.time ? { eventTime: whenEdit.time } : {}) }, 'Date and time updated')) setWhenEdit(null)
+              }}
+            >
+              {busy === 'when' ? 'Saving…' : 'Save new schedule'}
+            </Button>
+            <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => setWhenEdit(null)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       <section className="mt-6">
         <h3 className="display text-lg font-bold">Customer</h3>
