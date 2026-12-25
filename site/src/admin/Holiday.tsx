@@ -155,17 +155,17 @@ export function Holiday() {
         <Button variant="leaf" size="sm" disabled={!current} onClick={() => setWalkIn(true)}>
           <Plus size={16} weight="bold" /> Add walk-in order
         </Button>
-        <a href={asset('/holiday-season')} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-white px-3 text-sm font-semibold text-leaf ring-1 ring-inset ring-ink/12">
-          Open the Christmas page <ArrowSquareOut size={16} weight="bold" />
+        <a href={asset('/new-year')} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-white px-3 text-sm font-semibold text-leaf ring-1 ring-inset ring-ink/12">
+          Open the New Year page <ArrowSquareOut size={16} weight="bold" />
         </a>
         </>
       }
     >
       <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[16px] bg-white p-4 ring-1 ring-inset ring-ink/8">
-        {owner && <Toggle checked={settings.enabled} label="Christmas page open" onChange={(v) => saveSettings({ enabled: v }, v ? 'Christmas page is open' : 'Christmas page is closed')} />}
+        {owner && <Toggle checked={settings.enabled} label="Holiday pages open (New Year)" onChange={(v) => saveSettings({ enabled: v }, v ? 'New Year page is open' : 'New Year page is closed')} />}
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{settings.enabled ? 'The Christmas page is open for orders' : 'The Christmas page is closed'}</p>
-          <p className="text-sm text-ink-soft">While it's open, customers can order the holiday menu on the Christmas page, and the main site shows a banner.</p>
+          <p className="font-semibold">{settings.enabled ? 'The New Year page is open for orders' : 'The New Year page is closed. Turn this on to take New Year orders.'}</p>
+          <p className="text-sm text-ink-soft">While it's open, customers can order the New Year menu at /new-year, and the main site shows a banner.</p>
         </div>
       </div>
 

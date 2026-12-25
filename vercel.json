@@ -4,15 +4,41 @@
   "installCommand": "cd site && npm ci",
   "buildCommand": "cd site && npm run build",
   "outputDirectory": "site/dist",
-  "functions": { "api/order.mjs": { "maxDuration": 30 } },
+  "functions": {
+    "api/order.mjs": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
-    { "source": "/admin/:path*", "destination": "/index.html" },
-    { "source": "/holiday-season", "destination": "/index.html" },
-    { "source": "/new-year", "destination": "/index.html" }
+    {
+      "source": "/admin/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/new-year",
+      "destination": "/index.html"
+    }
   ],
   "redirects": [
-    { "source": "/christmas", "destination": "/holiday-season", "permanent": false },
-    { "source": "/pasko", "destination": "/holiday-season", "permanent": false },
-    { "source": "/holiday-season/belly", "destination": "/holiday-season", "permanent": false }
+    {
+      "source": "/holiday-season",
+      "destination": "/new-year",
+      "permanent": false
+    },
+    {
+      "source": "/holiday-season/:path*",
+      "destination": "/new-year",
+      "permanent": false
+    },
+    {
+      "source": "/christmas",
+      "destination": "/new-year",
+      "permanent": false
+    },
+    {
+      "source": "/pasko",
+      "destination": "/new-year",
+      "permanent": false
+    }
   ]
 }
